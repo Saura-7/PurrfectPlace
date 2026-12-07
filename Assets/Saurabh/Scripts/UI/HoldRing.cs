@@ -10,6 +10,7 @@ public class HoldRing : MonoBehaviour
 
     void Update()
     {
+        if (care == null || ring == null) return;   // not wired up in this scene: do nothing instead of erroring every frame
         float p = care.HoldProgress;
         ring.fillAmount = p;       // 0 = empty, 1 = full circle
         ring.enabled = p > 0f;     // hidden whenever nothing is being held
