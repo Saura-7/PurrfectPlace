@@ -18,8 +18,8 @@ public class ControlsList : MonoBehaviour
             Line("Move", "WASD") +
             Line("Sprint / Jump", "Shift / Space") +
             Line("Use, talk, buy", K(PromptAction.Click)) +
-            Line("Feed a cat", K(PromptAction.Feed)) +
-            Line("Clean a cat", K(PromptAction.Clean)) +
+            Line("Feed a cat (hold)", K(PromptAction.Feed)) +
+            Line("Clean a cat (hold)", K(PromptAction.Clean)) +
             Line("Pet a cat", K(PromptAction.Pet)) +
             // Only once the player has met a rare cat: listing it earlier would spoil the surprise
             (RareCatsSeen() ? Line("Rare cat options", K(PromptAction.CatOptions)) : "") +

@@ -85,8 +85,8 @@ public class InteractionPromptUI : MonoBehaviour
             string decide = cat.IsRare && (cat.OnHold || cat.IsResident) ? $"     Options [{options}]" : "";
             string name = cat.IsResident ? $"{cat.CatName}     " : "";   // residents are greeted by name
 
-            return name + $"Feed [{feed}] {cat.feedingLevel}/{BaseCat.MaxLevel}{CostText(cat, true)}     " +
-                   $"Clean [{clean}] {cat.cleanlinessLevel}/{BaseCat.MaxLevel}{CostText(cat, false)}     " +
+            return name + $"Feed [hold {feed}] {cat.feedingLevel}/{BaseCat.MaxLevel}{CostText(cat, true)}     " +
+                   $"Clean [hold {clean}] {cat.cleanlinessLevel}/{BaseCat.MaxLevel}{CostText(cat, false)}     " +
                    $"Pet [{pet}]" + decide;
         }
 
