@@ -28,7 +28,6 @@ public class PlayerMovement : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
-        // Debug.Log("PlayerMovement Start");
     }
 
     void OnEnable()
