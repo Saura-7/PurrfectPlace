@@ -6076,6 +6076,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8052649194761965380}
     m_Modifications:
+    - target: {fileID: 949030050683286479, guid: c1452c7b417ff8e4eb67905c6a3574fe, type: 3}
+      propertyPath: 'patternMaterials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: bd9d0226e5bec8f4a99840bc37172bcb, type: 2}
+    - target: {fileID: 949030050683286479, guid: c1452c7b417ff8e4eb67905c6a3574fe, type: 3}
+      propertyPath: 'patternMaterials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0de9e6884041b684eab1736b01f6e01e, type: 2}
+    - target: {fileID: 949030050683286479, guid: c1452c7b417ff8e4eb67905c6a3574fe, type: 3}
+      propertyPath: 'patternMaterials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: dfbfcb72aa560ad49afe098c6f7ee813, type: 2}
+    - target: {fileID: 949030050683286479, guid: c1452c7b417ff8e4eb67905c6a3574fe, type: 3}
+      propertyPath: 'patternMaterials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 866d4eac187bc514688d25b3fb656879, type: 2}
     - target: {fileID: 5061762066679837542, guid: c1452c7b417ff8e4eb67905c6a3574fe, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

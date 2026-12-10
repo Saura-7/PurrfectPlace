@@ -255,7 +255,7 @@ public class BaseCat : MonoBehaviour
     }
 
     // Only these parts wear the coat. Eyes, nose, collar and lines keep the artist's own materials.
-    private static readonly string[] furParts = { "body", "catHead", "tail", "catEyelids" };
+    private static readonly string[] furParts = { "body", "catHead", "tail"};
 
     [ContextMenu("Fill Body Renderers")]
     private void FillBodyRenderers()
