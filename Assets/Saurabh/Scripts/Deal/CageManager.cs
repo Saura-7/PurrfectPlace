@@ -152,4 +152,59 @@ public class CageManager : MonoBehaviour
 
         cat.MoveTo(cage);
     }
+
+    // ==========================================
+    // CARRYING (the player moves a cat by hand)
+    // ==========================================
+
+    // The player picks a cat up. The cat stays recorded in its cage, and we RESERVE that cage:
+    // Takers skip reserved cages, and Givers can't use it because it still counts as full.
+    // "out" parameters are extra return values: fromCage = which cage, refusal = why not.
+    public bool TryPickUp(BaseCat cat, out Transform fromCage, out string refusal)
+    {
+        refusal = "";
+        fromCage = CageOf(cat);
+
+        if (fromCage == null) { refusal = "This cat can't be moved."; return false; }   // e.g. a resident
+        if (reservedCages.Contains(fromCage)) { refusal = "A customer is coming for this cat."; return false; }
+
+        reservedCages.Add(fromCage);
+        SOALogger.LogState("CageManager", SOALogger.Colors.Cage, "CARRY", $"Cat '{cat.name}' picked up from cage '{fromCage.name}'.");
+        return true;
+    }
+
+    // A cage is OK to put a carried cat in if it is the cage it came from, or it is empty
+    public bool CanPlaceIn(Transform fromCage, Transform target)
+    {
+        return target != null && (target == fromCage || !occupiedCages.ContainsKey(target));
+    }
+
+    // Puts the carried cat down. Returns false (and changes nothing) if the cage is taken.
+    public bool TryPlace(BaseCat cat, Transform fromCage, Transform target)
+    {
+        if (!CanPlaceIn(fromCage, target)) return false;
+
+        if (target == fromCage)
+        {
+            ReturnCatToCage(fromCage, cat);   // back where it came from (also clears the reservation)
+            return true;
+        }
+
+        FreeCage(fromCage);        // the old cage is empty now (this also clears its reservation)
+        OccupyCage(target, cat);   // the new cage takes the cat and moves it in
+        return true;
+    }
+
+    // The cage nearest to a point in the world, within a radius (null if none is close enough)
+    public Transform CageNear(Vector3 point, float radius)
+    {
+        Transform best = null;
+        float bestDistance = radius;
+        foreach (Transform cage in allCages)
+        {
+            float d = Vector3.Distance(cage.position, point);
+            if (d < bestDistance) { bestDistance = d; best = cage; }
+        }
+        return best;
+    }
 }

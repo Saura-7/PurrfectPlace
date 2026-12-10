@@ -53,6 +53,10 @@ public class InteractionPromptUI : MonoBehaviour
     {
         lookedAtCat = null;   // start each frame with "not looking at a cat"
 
+        // Hands full: the only useful thing to say is where the cat can go
+        if (PlayerCarry.Instance != null && PlayerCarry.Instance.IsCarrying)
+            return PlayerCarry.Instance.CarryPrompt();
+
         Camera cam = Camera.main;
         if (cam == null) return "";
 
@@ -85,9 +89,13 @@ public class InteractionPromptUI : MonoBehaviour
             string decide = cat.IsRare && (cat.OnHold || cat.IsResident) ? $"     Options [{options}]" : "";
             string name = cat.IsResident ? $"{cat.CatName}     " : "";   // residents are greeted by name
 
+            // A second line, only for cats sitting in a cage (residents can't be carried yet)
+            string pickUp = CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null
+                ? $"\nPick up [{InputPrompts.Get(PromptAction.Carry)}]" : "";
+
             return name + $"Feed [hold {feed}] {cat.feedingLevel}/{BaseCat.MaxLevel}{CostText(cat, true)}     " +
                    $"Clean [hold {clean}] {cat.cleanlinessLevel}/{BaseCat.MaxLevel}{CostText(cat, false)}     " +
-                   $"Pet [{pet}]" + decide;
+                   $"Pet [{pet}]" + decide + pickUp;
         }
 
         OpenSign sign = hit.collider.GetComponentInParent<OpenSign>();

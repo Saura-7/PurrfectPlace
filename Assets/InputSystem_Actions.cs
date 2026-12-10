@@ -181,6 +181,15 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CarryCat"",
+                    ""type"": ""Button"",
+                    ""id"": ""8c037a1a-5de9-4d99-84ca-0e8ccbbf3916"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -564,7 +573,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""path"": ""<Keyboard>/r"",
                     ""interactions"": """",
                     ""processors"": """",
-                    ""groups"": """",
+                    ""groups"": "";Keyboard&Mouse"",
                     ""action"": ""PetCat"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
@@ -575,7 +584,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""path"": ""<Gamepad>/buttonNorth"",
                     ""interactions"": """",
                     ""processors"": """",
-                    ""groups"": """",
+                    ""groups"": "";Gamepad"",
                     ""action"": ""PetCat"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
@@ -586,7 +595,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""path"": ""<Keyboard>/f"",
                     ""interactions"": """",
                     ""processors"": """",
-                    ""groups"": """",
+                    ""groups"": "";Keyboard&Mouse"",
                     ""action"": ""CatOptions"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
@@ -597,8 +606,30 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""path"": ""<Gamepad>/buttonWest"",
                     ""interactions"": """",
                     ""processors"": """",
-                    ""groups"": """",
+                    ""groups"": "";Gamepad"",
                     ""action"": ""CatOptions"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""58fedf2b-22b2-4799-b8fc-60a1f4865787"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""CarryCat"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ce209528-1e97-4744-a135-302f9258b270"",
+                    ""path"": ""<Gamepad>/buttonEast"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""CarryCat"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1196,6 +1227,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
         m_Player_PetCat = m_Player.FindAction("PetCat", throwIfNotFound: true);
         m_Player_CatOptions = m_Player.FindAction("CatOptions", throwIfNotFound: true);
+        m_Player_CarryCat = m_Player.FindAction("CarryCat", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1299,6 +1331,7 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Pause;
     private readonly InputAction m_Player_PetCat;
     private readonly InputAction m_Player_CatOptions;
+    private readonly InputAction m_Player_CarryCat;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1350,6 +1383,10 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/CatOptions".
         /// </summary>
         public InputAction @CatOptions => m_Wrapper.m_Player_CatOptions;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/CarryCat".
+        /// </summary>
+        public InputAction @CarryCat => m_Wrapper.m_Player_CarryCat;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1406,6 +1443,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @CatOptions.started += instance.OnCatOptions;
             @CatOptions.performed += instance.OnCatOptions;
             @CatOptions.canceled += instance.OnCatOptions;
+            @CarryCat.started += instance.OnCarryCat;
+            @CarryCat.performed += instance.OnCarryCat;
+            @CarryCat.canceled += instance.OnCarryCat;
         }
 
         /// <summary>
@@ -1447,6 +1487,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @CatOptions.started -= instance.OnCatOptions;
             @CatOptions.performed -= instance.OnCatOptions;
             @CatOptions.canceled -= instance.OnCatOptions;
+            @CarryCat.started -= instance.OnCarryCat;
+            @CarryCat.performed -= instance.OnCarryCat;
+            @CarryCat.canceled -= instance.OnCarryCat;
         }
 
         /// <summary>
@@ -1817,6 +1860,13 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCatOptions(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CarryCat" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCarryCat(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

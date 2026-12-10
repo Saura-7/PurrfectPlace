@@ -90,6 +90,9 @@ public class BaseCat : MonoBehaviour
     // True while the cat sits on the reception desk during a deal (set by CustomerAI)
     public bool OnDesk { get; set; }
 
+    // True while the player is carrying this cat in their hands (set by PlayerCarry)
+    public bool IsCarried { get; set; }
+
     // "Belongs to a customer right now": in their hands OR on the desk in a deal.
     // Care and reactions check this, so you can't feed a cat that's being sold or bought.
     public bool IsHeldByCustomer => OnDesk || GetComponentInParent<CustomerAI>() != null;
