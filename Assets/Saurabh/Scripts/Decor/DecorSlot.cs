@@ -14,11 +14,10 @@ public class DecorSlot : MonoBehaviour
 
     [Header("Optional")]
     [SerializeField] private DecorSlot requires;   // must be bought first (e.g. the 5th cage needs the 4th)
-    [SerializeField] private Transform addsCage;   // for cage items: the cage point cats sit on once bought
 
-    [Header("Visuals (gray box now, artists' model later)")]
-    [SerializeField] private GameObject itemVisual;      // the bought item, hidden at the start
-    [SerializeField] private GameObject forSaleMarker;   // optional floor marker shown until bought
+    [Header("What arrives in the box")]
+    [SerializeField] private GameObject itemPrefab;   // the cage or decor that comes out of the box (placed on day 2)
+    public GameObject ItemPrefab => itemPrefab;
 
     // Read-only values the monitor uses to draw its rows
     public string ItemName => itemName;
@@ -28,12 +27,7 @@ public class DecorSlot : MonoBehaviour
     public bool IsAvailable => requires == null || requires.IsBought;   // can it be bought yet?
     public string RequiresName => requires != null ? requires.ItemName : "";
 
-    private void Awake()
-    {
-        ShowBought(false);
-    }
-
-    // Returns true if the item was bought, false if the player couldn't afford it
+    // Returns true if the item was bought
     public bool TryBuy()
     {
         if (IsBought) return false;
@@ -45,10 +39,16 @@ public class DecorSlot : MonoBehaviour
         }
 
         int gp = CoreEconomySystem.Instance.GetGP("DecorSlot");
-
         if (gp < price)
         {
             MessageUI.Notify($"Need {price} GP for {itemName}", ToastKind.Bad);
+            return false;
+        }
+
+        // Check for room BEFORE taking money, so a full drop-off never eats GP
+        if (DropOffZone.Instance == null || !DropOffZone.Instance.HasRoom(1))
+        {
+            MessageUI.Notify("The drop-off is full. Move a box first.", ToastKind.Bad);
             return false;
         }
 
@@ -57,18 +57,8 @@ public class DecorSlot : MonoBehaviour
         AudioManager.Play(Sfx.CoinsOut);
 
         IsBought = true;
-        ShowBought(true);
-        if (itemVisual != null) Juice.PopIn(itemVisual.transform, 0.4f);   // the new item bounces into the room
-
-        // A cage item also becomes a real cage the shop can use
-        if (addsCage != null) CageManager.Instance.AddCage(addsCage);
-        MessageUI.Notify($"Bought {itemName}! -{price} GP", ToastKind.Good);
+        DropOffZone.Instance.Deliver(this, 1);
+        MessageUI.Notify($"Bought {itemName}! It's waiting at the drop-off.", ToastKind.Good);
         return true;
-    }
-
-    private void ShowBought(bool bought)
-    {
-        if (itemVisual != null) itemVisual.SetActive(bought);
-        if (forSaleMarker != null) forSaleMarker.SetActive(!bought);
     }
 }

@@ -98,6 +98,11 @@ public class InteractionPromptUI : MonoBehaviour
                    $"Pet [{pet}]" + decide + pickUp;
         }
 
+        // Looking at a delivery box on the floor
+        DecorBox box = hit.collider.GetComponentInParent<DecorBox>();
+        if (box != null && hit.distance <= catDistance)
+            return $"Pick up {box.Item.ItemName} box [{InputPrompts.Get(PromptAction.Carry)}]";
+
         OpenSign sign = hit.collider.GetComponentInParent<OpenSign>();
         if (sign != null && hit.distance <= deskDistance)
         {

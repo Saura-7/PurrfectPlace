@@ -13,20 +13,30 @@ public class PlayerCarry : MonoBehaviour
     [SerializeField] private float reach = 4f;              // how far you can reach
     [SerializeField] private float cageSnapRadius = 1.2f;   // how close a cage must be to the spot you look at
 
+    [Header("Holding a box")]
+    [SerializeField] private Vector3 boxHoldOffset = new Vector3(-0.25f, -0.35f, 0.9f);  // from the carry point: left, down, forward
+    [SerializeField] private float boxHoldTilt = -25f;   // degrees: negative tips the top towards you, so you can read the label
+
     private InputSystem_Actions inputActions;
     private InputAction carryAction;
+    private InputAction useAction;
+    private DecorPlacer placer;   // on the same object; moves an opened item around
 
     private BaseCat carriedCat;          // null = empty hands
     private Transform homeCage;          // the cage the cat came from (stays reserved)
     private Collider[] carriedColliders; // remembered so we can switch them back on
 
     // "=>" makes a read-only property: other scripts can read it but not change it
-    public bool IsCarrying => carriedCat != null;
+    public bool IsCarrying => carriedCat != null || carriedBox != null;   // "||" = or: hands hold a cat OR a box
+
+    private DecorBox carriedBox;         // null = not holding a box
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
         else Destroy(this);   // "this" = only this component, not the whole player object
+        
+        placer = GetComponent<DecorPlacer>();
     }
 
     private void OnDestroy()
@@ -39,6 +49,7 @@ public class PlayerCarry : MonoBehaviour
     {
         inputActions = new InputSystem_Actions();
         carryAction = inputActions.Player.CarryCat;
+        useAction = inputActions.Player.UseItem;
         inputActions.Enable();
     }
 
@@ -52,10 +63,45 @@ public class PlayerCarry : MonoBehaviour
 
     private void Update()
     {
+        // Holding a box: left click opens it, or places the item once it's open
+        if (carriedBox != null && placer != null && useAction.WasPressedThisFrame())
+        {
+            if (!placer.IsPlacing) OpenBox();
+            else PlaceItem();
+            return;
+        }
+
         if (!carryAction.WasPressedThisFrame()) return;   // only the first frame of the press
 
-        if (carriedCat == null) TryPickUp();
+        if (placer != null && placer.IsPlacing) CloseBox();   // C while placing: item goes back in the box
+        else if (!IsCarrying) TryPickUp();
+        else if (carriedBox != null) PutDownBox();
         else TryPutDown();
+    }
+
+    private void OpenBox()
+    {
+        if (carriedBox.Item.ItemPrefab == null)
+        {
+            MessageUI.Notify("This box is empty. Set Item Prefab on its catalogue entry.");
+            return;
+        }
+        carriedBox.gameObject.SetActive(false);   // the box stays in your hands, just hidden
+        placer.Begin(carriedBox.Item.ItemPrefab);
+    }
+
+    private void PlaceItem()
+    {
+        if (!placer.TryPlace()) return;
+        Destroy(carriedBox.gameObject);           // the empty box is thrown away
+        carriedBox = null;
+        carriedColliders = null;
+    }
+
+    private void CloseBox()
+    {
+        placer.Cancel();
+        carriedBox.gameObject.SetActive(true);
     }
 
     // A ray from the camera through the crosshair. "~0" means "every layer".
@@ -71,6 +117,14 @@ public class PlayerCarry : MonoBehaviour
     private void TryPickUp()
     {
         if (!Look(out RaycastHit hit)) return;
+
+        // A box? GetComponentInParent also finds it when the ray hits a child of the box
+        DecorBox box = hit.collider.GetComponentInParent<DecorBox>();
+        if (box != null)
+        {
+            PickUpBox(box);
+            return;
+        }
 
         BaseCat cat = hit.collider.GetComponent<BaseCat>();
         if (cat == null) return;   // not looking at a cat: stay quiet
@@ -132,10 +186,48 @@ public class PlayerCarry : MonoBehaviour
         carriedColliders = null;
     }
 
+    private void PickUpBox(DecorBox box)
+    {
+        carriedBox = box;
+        carriedColliders = box.GetComponentsInChildren<Collider>();
+        foreach (Collider c in carriedColliders) c.enabled = false;
+
+        // Re-parenting takes the box off its drop spot, which frees the spot
+        box.transform.SetParent(carryPoint, false);
+        box.transform.localPosition = boxHoldOffset;
+        box.transform.localRotation = Quaternion.Euler(boxHoldTilt, 0f, 0f);   // Euler = turn by degrees around X, Y, Z
+    }
+
+    private void PutDownBox()
+    {
+        // hit.normal = the direction the surface faces. y above 0.7 = mostly facing up (a floor, not a wall)
+        if (!Look(out RaycastHit hit) || hit.normal.y < 0.7f)
+        {
+            MessageUI.Notify("Look at the floor to put the box down.");
+            return;
+        }
+
+        carriedBox.transform.SetParent(null);    // null = no parent: back in the scene on its own
+        carriedBox.transform.position = hit.point;   // the box's pivot is at its bottom, so it sits on the floor
+        // Face the way the player faces but stay upright: keep only the Y angle
+        carriedBox.transform.rotation = Quaternion.Euler(0f, Camera.main.transform.eulerAngles.y, 0f);
+
+        foreach (Collider c in carriedColliders) if (c != null) c.enabled = true;
+        carriedBox = null;
+        carriedColliders = null;
+    }
+
     // The line shown on screen while carrying (InteractionPromptUI calls this)
     public string CarryPrompt()
     {
         string key = InputPrompts.Get(PromptAction.Carry);
+        if (carriedBox != null)
+        {
+            string use = InputPrompts.Get(PromptAction.Use);
+            if (placer != null && placer.IsPlacing)
+                return $"Place [{use}]     Rotate [Scroll]     Free [hold Ctrl]     Back in box [{key}]";
+            return $"{carriedBox.Item.ItemName} box     Open [{use}]     Put down [{key}]";
+        }
 
         if (Look(out RaycastHit hit))
         {
