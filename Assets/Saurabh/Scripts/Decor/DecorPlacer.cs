@@ -26,6 +26,7 @@ public class DecorPlacer : MonoBehaviour
     private bool valid;                    // is the current spot free?
     private InputAction moveAction;
     private InputAction useAction;
+    private InputAction packAction;
     private bool moveMode;          // V toggles it
     private DecorSlot source;       // catalogue entry of the item in hand
     private Placeable moving;       // set when we are moving an already placed item (null = placing a new one)
@@ -43,6 +44,7 @@ public class DecorPlacer : MonoBehaviour
         rotateAction = inputActions.Player.RotateItem;
         moveAction = inputActions.Player.MoveMode;
         useAction = inputActions.Player.UseItem;
+        packAction = inputActions.Player.PackItem;
         inputActions.Enable();
     }
 
@@ -94,6 +96,7 @@ public class DecorPlacer : MonoBehaviour
         tint = new MaterialPropertyBlock();
         MeasureFootprint();
         valid = false;
+        MessageUI.Notify("Click to place   X to pack into a box   C to cancel");        
     }
 
     // Move mode: click the item you're looking at
@@ -145,6 +148,36 @@ public class DecorPlacer : MonoBehaviour
         Finish(p);
         return true;
     }
+    
+    // Turn the item in hand back into a box at the drop-off
+    private void TryPack()
+    {
+        if (moving.Source == null)
+        {
+            MessageUI.Notify("This item can't be packed.");
+            return;
+        }
+
+        // Same rule as buying: check for room first so nothing is lost
+        if (DropOffZone.Instance == null || !DropOffZone.Instance.HasRoom(1))
+        {
+            MessageUI.Notify("The drop-off is full. Move a box first.", ToastKind.Bad);
+            return;
+        }
+
+        Placeable p = moving;
+        DropOffZone.Instance.Deliver(p.Source, 1);   // a new box appears at a free drop-off spot
+
+        // Forget the item BEFORE destroying it, so no code touches a destroyed object
+        item = null;
+        moving = null;
+        itemColliders = null;
+        itemRenderers = null;
+        source = null;
+
+        p.Pack();   // announces Removed, then destroys the item
+        MessageUI.Notify("Packed. The box is at the drop-off.");
+    }    
 
     // Shared ending for placing and cancelling: back to real colours, solid again, blocks customers again
     private void Finish(Placeable p)
@@ -177,7 +210,21 @@ public class DecorPlacer : MonoBehaviour
             return;
         }
 
-        // Moving an existing item: click puts it down here (new items are placed by PlayerCarry)
+        // Moving an existing item: click puts it down here, X packs it into a box
+        if (moving != null)
+        {
+            if (useAction.WasPressedThisFrame())
+            {
+                TryPlace();
+                return;
+            }
+            if (packAction.WasPressedThisFrame())
+            {
+                TryPack();
+                return;
+            }
+        }
+        
         if (moving != null && useAction.WasPressedThisFrame())
         {
             TryPlace();

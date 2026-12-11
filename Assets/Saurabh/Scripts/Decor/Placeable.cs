@@ -9,6 +9,7 @@ public class Placeable : MonoBehaviour
     // "static event": one shared announcement. Anyone can subscribe with Placeable.Lifted += MyMethod;
     public static event Action<Placeable> Lifted;
     public static event Action<Placeable> Placed;
+    public static event Action<Placeable> Removed;   // fired when the item is packed back into a box
 
     public DecorSlot Source { get; set; }              // the catalogue entry it came from (used to repack it later)
     public Vector3 OriginalPosition { get; private set; }
@@ -29,4 +30,12 @@ public class Placeable : MonoBehaviour
     {
         Placed?.Invoke(this);
     }
+
+    // The item leaves the shop (it became a box again)
+    public void Pack()
+    {
+        Removed?.Invoke(this);
+        Destroy(gameObject);
+    }    
+    
 }

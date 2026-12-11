@@ -2458,75 +2458,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a810d6781fd916441b4bdab0da1de291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DecorSlot
---- !u!1001 &914395432
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.025
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.025
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.025
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -1.3601635
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.58999974
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 3.929151
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.70710653
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.70710707
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: -90
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 609326fd4d252f54290f3962db999f34, type: 3}
-      propertyPath: m_Name
-      value: 12221_Cat_v1_l3
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 609326fd4d252f54290f3962db999f34, type: 3}
 --- !u!1 &914641427 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3113832793439484988, guid: 3e9b77e4f3f1f8747bd8ee4899bcb464, type: 3}
@@ -8652,7 +8583,7 @@ PrefabInstance:
     - target: {fileID: 4492690015911169703, guid: 38b80d839cec76349beceda29e8a852a, type: 3}
       propertyPath: itemPrefab
       value: 
-      objectReference: {fileID: 919132149155446097, guid: 2c161969a301acc458be7577d040879a, type: 3}
+      objectReference: {fileID: 3367129620536955954, guid: 18cbb268c5eb0ea418cd7d13c2533f52, type: 3}
     - target: {fileID: 5089773849612908112, guid: 38b80d839cec76349beceda29e8a852a, type: 3}
       propertyPath: itemPrefab
       value: 
@@ -8660,7 +8591,7 @@ PrefabInstance:
     - target: {fileID: 7062171007763250194, guid: 38b80d839cec76349beceda29e8a852a, type: 3}
       propertyPath: itemPrefab
       value: 
-      objectReference: {fileID: 919132149155446097, guid: 609326fd4d252f54290f3962db999f34, type: 3}
+      objectReference: {fileID: 3052777964226938113, guid: c91b47285529a4c438126631f85a07a5, type: 3}
     - target: {fileID: 8562828177126909650, guid: 38b80d839cec76349beceda29e8a852a, type: 3}
       propertyPath: itemPrefab
       value: 
@@ -9403,4 +9334,3 @@ SceneRoots:
   - {fileID: 94798461}
   - {fileID: 1369968069}
   - {fileID: 8072925323996902598}
-  - {fileID: 914395432}
