@@ -73,7 +73,13 @@ public class PlayerCarry : MonoBehaviour
 
         if (!carryAction.WasPressedThisFrame()) return;   // only the first frame of the press
 
-        if (placer != null && placer.IsPlacing) CloseBox();   // C while placing: item goes back in the box
+        if (placer != null && placer.IsPlacing)
+        {
+            // C while placing: a new item goes back in its box, a moved item goes back where it was
+            if (carriedBox != null) CloseBox();
+            else placer.Cancel();
+        }
+        
         else if (!IsCarrying) TryPickUp();
         else if (carriedBox != null) PutDownBox();
         else TryPutDown();
@@ -87,7 +93,7 @@ public class PlayerCarry : MonoBehaviour
             return;
         }
         carriedBox.gameObject.SetActive(false);   // the box stays in your hands, just hidden
-        placer.Begin(carriedBox.Item.ItemPrefab);
+        placer.Begin(carriedBox.Item.ItemPrefab, carriedBox.Item);
     }
 
     private void PlaceItem()

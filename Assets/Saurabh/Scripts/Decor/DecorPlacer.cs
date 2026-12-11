@@ -24,6 +24,11 @@ public class DecorPlacer : MonoBehaviour
     [SerializeField] private Color badColor = new Color(1f, 0.35f, 0.35f);  // red: blocked
 
     private bool valid;                    // is the current spot free?
+    private InputAction moveAction;
+    private InputAction useAction;
+    private bool moveMode;          // V toggles it
+    private DecorSlot source;       // catalogue entry of the item in hand
+    private Placeable moving;       // set when we are moving an already placed item (null = placing a new one)
     private Renderer[] itemRenderers;
     private MaterialPropertyBlock tint;    // colours one renderer without touching the shared material
     private Vector3 localCenter, localSize; // footprint box, measured once with the item unturned
@@ -36,6 +41,8 @@ public class DecorPlacer : MonoBehaviour
     {
         inputActions = new InputSystem_Actions();
         rotateAction = inputActions.Player.RotateItem;
+        moveAction = inputActions.Player.MoveMode;
+        useAction = inputActions.Player.UseItem;
         inputActions.Enable();
     }
 
@@ -48,8 +55,10 @@ public class DecorPlacer : MonoBehaviour
     }
 
     // Take the item out of the box
-    public void Begin(GameObject prefab)
+    public void Begin(GameObject prefab, DecorSlot slot)
     {
+        source = slot;
+        moving = null;
         item = Instantiate(prefab);
         itemColliders = item.GetComponentsInChildren<Collider>();
         foreach (Collider c in itemColliders) c.enabled = false;   // so rays pass through it
@@ -68,14 +77,56 @@ public class DecorPlacer : MonoBehaviour
         item.SetActive(false);   // hidden until the crosshair finds a floor
     }
 
-    // Put the item back in the box
+    // Pick up an item that is already placed in the shop
+    private void BeginMove(Placeable p)
+    {
+        moving = p;
+        source = p.Source;
+        item = p.gameObject;
+        p.Lift();   // remembers the spot, removes its obstacle, announces it
+
+        itemColliders = item.GetComponentsInChildren<Collider>();
+        foreach (Collider c in itemColliders) c.enabled = false;   // so our rays pass through it
+
+        floorY = LowestPoint(item);   // the item is standing on the floor right now
+        yaw = Mathf.Round(item.transform.eulerAngles.y / rotateStep) * rotateStep;
+        itemRenderers = item.GetComponentsInChildren<Renderer>();
+        tint = new MaterialPropertyBlock();
+        MeasureFootprint();
+        valid = false;
+    }
+
+    // Move mode: click the item you're looking at
+    private void TryGrab()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, reach)) return;
+
+        // GetComponentInParent also finds it when the ray hits a child of the item
+        Placeable p = hit.collider.GetComponentInParent<Placeable>();
+        if (p != null) BeginMove(p);
+    }    
+    
+    // Put the item back: a new item returns to its box, a moved item returns to where it was
     public void Cancel()
     {
-        if (item != null) Destroy(item);
+        if (item == null) return;
+
+        if (moving != null)
+        {
+            item.transform.SetPositionAndRotation(moving.OriginalPosition, moving.OriginalRotation);
+            Finish(moving);
+            return;
+        }
+
+        Destroy(item);
         item = null;
         itemColliders = null;
+        itemRenderers = null;
     }
-   
+    
     // Returns true if the item was placed
     public bool TryPlace()
     {
@@ -85,19 +136,53 @@ public class DecorPlacer : MonoBehaviour
             return false;
         }
 
-        foreach (Renderer r in itemRenderers) r.SetPropertyBlock(null);   // back to the real colours
+        Placeable p = moving;
+        if (p == null)
+        {
+            p = item.AddComponent<Placeable>();   // a new item becomes movable from now on
+            p.Source = source;
+        }
+        Finish(p);
+        return true;
+    }
+
+    // Shared ending for placing and cancelling: back to real colours, solid again, blocks customers again
+    private void Finish(Placeable p)
+    {
+        foreach (Renderer r in itemRenderers) r.SetPropertyBlock(null);
         foreach (Collider c in itemColliders) if (c != null) c.enabled = true;
         AddObstacle();
         Juice.PopIn(item.transform, 0.25f);
-        item = null;   // let go: the item now belongs to the shop
+        p.Drop();   // announce that it has been placed
+
+        item = null;
         itemColliders = null;
         itemRenderers = null;
-        return true;
+        moving = null;
+        source = null;
     }
 
     private void Update()
     {
-        if (item == null) return;
+        if (item == null)
+        {
+            // V turns move mode on or off, but not while your hands hold a box
+            bool carrying = PlayerCarry.Instance != null && PlayerCarry.Instance.IsCarrying;
+            if (moveAction.WasPressedThisFrame() && !carrying)
+            {
+                moveMode = !moveMode;
+                MessageUI.Notify(moveMode ? "Move mode on. Click an item to pick it up. [V] to leave." : "Move mode off.");
+            }
+            if (moveMode && !carrying && useAction.WasPressedThisFrame()) TryGrab();
+            return;
+        }
+
+        // Moving an existing item: click puts it down here (new items are placed by PlayerCarry)
+        if (moving != null && useAction.WasPressedThisFrame())
+        {
+            TryPlace();
+            return;
+        }
 
         // Scroll gives a different number per notch on different mice, so only its sign is used: +1 or -1
         float scroll = rotateAction.ReadValue<float>();
@@ -163,16 +248,21 @@ public class DecorPlacer : MonoBehaviour
     // Measure the item's size and centre while it sits unturned at the world origin
     private void MeasureFootprint()
     {
+        Vector3 oldPos = item.transform.position;
+        Quaternion oldRot = item.transform.rotation;
+
         item.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         Bounds b = new Bounds();
         bool first = true;
         foreach (Renderer r in itemRenderers)
         {
             if (first) { b = r.bounds; first = false; }
-            else b.Encapsulate(r.bounds);   // grow the box to include this renderer too
+            else b.Encapsulate(r.bounds);
         }
         localCenter = b.center;
         localSize = b.size;
+
+        item.transform.SetPositionAndRotation(oldPos, oldRot);   // put it back
     }
 
     // Is the invisible footprint box free of anything except the floor?
