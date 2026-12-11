@@ -56,6 +56,10 @@ public class InteractionPromptUI : MonoBehaviour
         // Hands full: the only useful thing to say is where the cat can go
         if (PlayerCarry.Instance != null && PlayerCarry.Instance.IsCarrying)
             return PlayerCarry.Instance.CarryPrompt();
+        
+        // Move mode (V) or holding a placed item: the placer says what the keys do
+        if (DecorPlacer.Instance != null && (DecorPlacer.Instance.MoveModeOn || DecorPlacer.Instance.IsMoving))
+            return DecorPlacer.Instance.MovePrompt();        
 
         Camera cam = Camera.main;
         if (cam == null) return "";

@@ -18,6 +18,9 @@ public class DecorSlot : MonoBehaviour
     [Header("What arrives in the box")]
     [SerializeField] private GameObject itemPrefab;   // the cage or decor that comes out of the box (placed on day 2)
     public GameObject ItemPrefab => itemPrefab;
+    
+    [SerializeField] private bool isCage;   // when placed, its CatHolder is added to the CageManager
+    public bool IsCage => isCage;    
 
     // Read-only values the monitor uses to draw its rows
     public string ItemName => itemName;

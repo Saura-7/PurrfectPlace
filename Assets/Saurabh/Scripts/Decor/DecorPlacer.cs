@@ -28,6 +28,7 @@ public class DecorPlacer : MonoBehaviour
     private InputAction useAction;
     private InputAction packAction;
     private bool moveMode;          // V toggles it
+    private int placedFrame = -1;   // the frame number when something was last placed    
     private DecorSlot source;       // catalogue entry of the item in hand
     private Placeable moving;       // set when we are moving an already placed item (null = placing a new one)
     private Renderer[] itemRenderers;
@@ -37,6 +38,20 @@ public class DecorPlacer : MonoBehaviour
 
 
     public bool IsPlacing => item != null;
+    
+    public static DecorPlacer Instance { get; private set; }
+    public bool MoveModeOn => moveMode;
+    public bool IsMoving => moving != null;
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }    
 
     private void OnEnable()
     {
@@ -112,6 +127,23 @@ public class DecorPlacer : MonoBehaviour
         if (p != null) BeginMove(p);
     }    
     
+    // What the keys do right now (InteractionPromptUI shows this)
+    public string MovePrompt()
+    {
+        string use = InputPrompts.Get(PromptAction.Use);
+        string carry = InputPrompts.Get(PromptAction.Carry);
+
+        if (moving != null)
+            return $"Place [{use}]     Rotate [Scroll]     Free [hold Ctrl]     Pack [X]     Cancel [{carry}]";
+
+        Camera cam = Camera.main;
+        if (cam != null && Physics.Raycast(new Ray(cam.transform.position, cam.transform.forward), out RaycastHit hit, reach)
+                        && hit.collider.GetComponentInParent<Placeable>() != null)
+            return $"Pick up [{use}]     Leave move mode [V]";
+
+        return "Move mode: look at an item     Leave [V]";
+    }    
+    
     // Put the item back: a new item returns to its box, a moved item returns to where it was
     public void Cancel()
     {
@@ -142,8 +174,16 @@ public class DecorPlacer : MonoBehaviour
         Placeable p = moving;
         if (p == null)
         {
-            p = item.AddComponent<Placeable>();   // a new item becomes movable from now on
+            // The prefab may already carry one; if not, a new item becomes movable from now on
+            if (!item.TryGetComponent(out p)) p = item.AddComponent<Placeable>();
             p.Source = source;
+
+            // A bought cage starts working as a cage once it is placed
+            if (source != null && source.IsCage)
+            {
+                if (p.CatHolder != null) CageManager.Instance.AddCage(p.CatHolder);
+                else Debug.LogWarning("Cage prefab has no child named CatHolder.");
+            }
         }
         Finish(p);
         return true;
@@ -158,6 +198,14 @@ public class DecorPlacer : MonoBehaviour
             return;
         }
 
+        // A cage with a cat in it, or one a customer is walking to, can't be packed
+        Transform holder = moving.CatHolder;
+        if (holder != null && CageManager.Instance.IsInUse(holder))
+        {
+            MessageUI.Notify("Move the cat out of this cage first.", ToastKind.Bad);
+            return;
+        }        
+        
         // Same rule as buying: check for room first so nothing is lost
         if (DropOffZone.Instance == null || !DropOffZone.Instance.HasRoom(1))
         {
@@ -167,6 +215,7 @@ public class DecorPlacer : MonoBehaviour
 
         Placeable p = moving;
         DropOffZone.Instance.Deliver(p.Source, 1);   // a new box appears at a free drop-off spot
+        if (holder != null) CageManager.Instance.RemoveCage(holder);        
 
         // Forget the item BEFORE destroying it, so no code touches a destroyed object
         item = null;
@@ -182,6 +231,7 @@ public class DecorPlacer : MonoBehaviour
     // Shared ending for placing and cancelling: back to real colours, solid again, blocks customers again
     private void Finish(Placeable p)
     {
+        placedFrame = Time.frameCount;   // remember: something was placed this very frame        
         foreach (Renderer r in itemRenderers) r.SetPropertyBlock(null);
         foreach (Collider c in itemColliders) if (c != null) c.enabled = true;
         AddObstacle();
@@ -206,7 +256,9 @@ public class DecorPlacer : MonoBehaviour
                 moveMode = !moveMode;
                 MessageUI.Notify(moveMode ? "Move mode on. Click an item to pick it up. [V] to leave." : "Move mode off.");
             }
-            if (moveMode && !carrying && useAction.WasPressedThisFrame()) TryGrab();
+            
+            // Not in the frame where an item was just placed: that click already did its job
+            if (moveMode && !carrying && useAction.WasPressedThisFrame() && Time.frameCount != placedFrame) TryGrab();
             return;
         }
 
@@ -337,7 +389,14 @@ public class DecorPlacer : MonoBehaviour
     // Customers walk around placed items: cut a hole in the walkable area
     private void AddObstacle()
     {
-        NavMeshObstacle obstacle = item.AddComponent<NavMeshObstacle>();
+        // Reuse an obstacle the item already has (its prefab, or an earlier placement); otherwise add one
+        if (!item.TryGetComponent(out NavMeshObstacle obstacle)) obstacle = item.AddComponent<NavMeshObstacle>();
+        if (obstacle == null)
+        {
+            Debug.LogWarning($"Could not add a NavMeshObstacle to '{item.name}'. Does it have a NavMeshAgent?");
+            return;
+        }
+        obstacle.enabled = true;
         obstacle.shape = NavMeshObstacleShape.Box;
         Vector3 s = item.transform.lossyScale;   // the obstacle's size is in local units, so undo the item's scale
         Vector3 unscale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);

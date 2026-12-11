@@ -12,12 +12,52 @@ public class CageManager : MonoBehaviour
     private Dictionary<Transform, BaseCat> occupiedCages = new Dictionary<Transform, BaseCat>();
     // NEW: HashSet to track cages already claimed by an incoming Taker
     private HashSet<Transform> reservedCages = new HashSet<Transform>();
+    // Cages the player is holding right now: customers and Givers must not use them
+    private HashSet<Transform> liftedCages = new HashSet<Transform>();    
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
     }
+    
+    private void OnEnable()
+    {
+        Placeable.Lifted += OnLifted;
+        Placeable.Placed += OnPlaced;
+    }
+
+    private void OnDisable()
+    {
+        Placeable.Lifted -= OnLifted;
+        Placeable.Placed -= OnPlaced;
+    }
+
+    private void OnLifted(Placeable p)
+    {
+        foreach (Transform cage in allCages)
+            if (cage != null && cage.IsChildOf(p.transform)) liftedCages.Add(cage);
+    }
+
+    // "c => ..." is a tiny inline method: remove every cage that is destroyed or belongs to this item
+    private void OnPlaced(Placeable p)
+    {
+        liftedCages.RemoveWhere(c => c == null || c.IsChildOf(p.transform));
+    }
+
+    // A cage is "in use" while it holds a cat or a customer is on the way to it
+    public bool IsInUse(Transform cage)
+    {
+        return occupiedCages.ContainsKey(cage) || reservedCages.Contains(cage);
+    }
+
+    // A packed cage leaves the shop
+    public void RemoveCage(Transform cage)
+    {
+        liftedCages.Remove(cage);
+        allCages.Remove(cage);
+        FreeCage(cage);
+    }    
 
     private void Start()
     {
@@ -43,7 +83,7 @@ public class CageManager : MonoBehaviour
             foreach (var pair in occupiedCages)
             {
                 // On-hold (rare) cats aren't on display for adoption until the player decides
-                if (pair.Value != null && !pair.Value.OnHold && !reservedCages.Contains(pair.Key)) count++;
+                if (pair.Value != null && !pair.Value.OnHold && !reservedCages.Contains(pair.Key) && !liftedCages.Contains(pair.Key)) count++;
             }
             return count;
         }
@@ -51,7 +91,7 @@ public class CageManager : MonoBehaviour
 
     public bool HasEmptyCage()
     {
-        return occupiedCages.Count < allCages.Count;
+        return GetAvailableCage() != null;   // a cage in the player's hands doesn't count as free
     }
 
     // How many cats are in the shop (including one a Taker is carrying to the desk)
@@ -80,7 +120,7 @@ public class CageManager : MonoBehaviour
     {
         foreach (Transform cage in allCages)
         {
-            if (!occupiedCages.ContainsKey(cage)) return cage;
+            if (!occupiedCages.ContainsKey(cage) && !liftedCages.Contains(cage)) return cage;
         }
         return null;
     }
@@ -120,7 +160,7 @@ public class CageManager : MonoBehaviour
             BaseCat cat = pair.Value;
 
             // Check that the cage has a cat AND is not reserved by another Taker
-            if (cat != null && !cat.OnHold && !reservedCages.Contains(cage))   // never take a cat that's on hold
+            if (cat != null && !cat.OnHold && !reservedCages.Contains(cage) && !liftedCages.Contains(cage))
             {
                 reservedCages.Add(cage); // Instantly reserve this cage for the caller
                 // Debug.Log($"[SOA {systemName}] Cage '{cage.name}' reserved for incoming Taker.");

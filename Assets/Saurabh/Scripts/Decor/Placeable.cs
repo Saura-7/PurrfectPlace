@@ -15,13 +15,24 @@ public class Placeable : MonoBehaviour
     public Vector3 OriginalPosition { get; private set; }
     public Quaternion OriginalRotation { get; private set; }
 
+    // The spot where this item holds a cat (only cages have one)
+    public Transform CatHolder
+    {
+        get
+        {
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+                if (t.name == "CatHolder") return t;
+            return null;
+        }
+    }    
+    
     public void Lift()
     {
         OriginalPosition = transform.position;
         OriginalRotation = transform.rotation;
 
         NavMeshObstacle obstacle = GetComponent<NavMeshObstacle>();
-        if (obstacle != null) Destroy(obstacle);   // a held item must not block customers
+        if (obstacle != null) obstacle.enabled = false;   // a held item must not block customers
 
         Lifted?.Invoke(this);   // "?." = only if somebody is subscribed
     }
