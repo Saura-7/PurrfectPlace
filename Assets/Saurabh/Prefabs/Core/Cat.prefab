@@ -759,25 +759,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CatReaction
   playful:
-    hopHeight: 0.25
+    hopHeight: 0.12
     duration: 0.5
     squash: 0.15
     shake: 0
     shakeCount: 3
   lazy:
-    hopHeight: 0.05
+    hopHeight: 0.03
     duration: 0.7
     squash: 0.08
     shake: 0
     shakeCount: 3
   angry:
-    hopHeight: 0.12
+    hopHeight: 0.06
     duration: 0.3
     squash: 0.1
     shake: 0
     shakeCount: 3
   skittish:
-    hopHeight: 0.2
+    hopHeight: 0.1
     duration: 0.3
     squash: 0.18
     shake: 0
