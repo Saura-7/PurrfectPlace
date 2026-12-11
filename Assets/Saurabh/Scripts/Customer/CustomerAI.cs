@@ -26,6 +26,7 @@ public class CustomerAI : MonoBehaviour
     private Transform exitDoor;
     private Transform targetCage; 
     private bool isAtFrontOfLine = false;
+    private bool targetMoving;   // true while the player holds the cage this customer is heading to    
 
     private Transform doorChimePoint;
     private bool hasChimed;                    // the bell rings once per customer
@@ -95,6 +96,48 @@ public class CustomerAI : MonoBehaviour
         }
     }
 
+    // Listen for "an item was picked up or put down". Always unsubscribe again, or a destroyed customer keeps being called.
+    private void OnEnable()
+    {
+        Placeable.Lifted += OnItemLifted;
+        Placeable.Placed += OnItemPlaced;
+    }
+
+    private void OnDisable()
+    {
+        Placeable.Lifted -= OnItemLifted;
+        Placeable.Placed -= OnItemPlaced;
+    }
+
+    // Is the moved item the cage (or the thing holding the cage) I am walking to?
+    private bool IsMyTarget(Placeable p)
+    {
+        return currentState == CustomerState.LookingForCat && targetCage != null && targetCage.IsChildOf(p.transform);
+    }
+
+    private void OnItemLifted(Placeable p)
+    {
+        if (!IsMyTarget(p)) return;
+        targetMoving = true;
+        agent.isStopped = true;   // wait where you are
+    }
+
+    private void OnItemPlaced(Placeable p)
+    {
+        if (!IsMyTarget(p)) return;
+        targetMoving = false;
+        agent.isStopped = false;
+        GoToTargetCage();   // the cage has a new position
+    }
+
+    // A placed cage carves a hole in the walkable area, so walk to the nearest walkable point beside it
+    private void GoToTargetCage()
+    {
+        Vector3 spot = targetCage.position;
+        if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 3f, NavMesh.AllAreas)) spot = hit.position;
+        agent.SetDestination(spot);
+    }    
+    
     private void Update()
     {
         // Ring the bell once, when a customer walking in gets near the door
@@ -113,7 +156,7 @@ public class CustomerAI : MonoBehaviour
         }
 
 
-        if (currentState == CustomerState.LookingForCat)
+        if (currentState == CustomerState.LookingForCat && !targetMoving)
         {
             if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance)
             {
@@ -150,6 +193,8 @@ public class CustomerAI : MonoBehaviour
         }
 
         currentState = newState;
+        targetMoving = false;
+        if (agent != null && agent.isOnNavMesh) agent.isStopped = false;   // isStopped only works on an agent standing on the NavMesh        
 
         // Clickable only while waiting at the desk (see talkCollider above)
         if (talkCollider != null) talkCollider.enabled = currentState == CustomerState.WaitingAtRegister;
@@ -189,7 +234,7 @@ public class CustomerAI : MonoBehaviour
     if (reservedPair.HasValue)
     {
         targetCage = reservedPair.Value.Key;
-        agent.SetDestination(targetCage.position);
+        GoToTargetCage();
         // Debug.Log($"[SOA {systemName}] Taker reserved and targeted cat in cage '{targetCage.name}'.");
     }
     else
