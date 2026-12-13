@@ -162,6 +162,19 @@ public class BaseCat : MonoBehaviour
         if (standOnSurface) StandOnSurface();
     }
 
+    // Puts the cat in the hands with its feet resting on a floor point, e.g. the bottom of a basket
+    public void MoveToHands(Transform handPoint, Transform floorPoint)
+    {
+        MoveTo(handPoint, standOnSurface: false);      // the normal move: right size, pivot on the hold point
+        if (floorPoint == null) return;                // no basket set up: leave the cat where it is
+
+        Bounds body = VisualBounds();                  // the box around everything the cat draws
+        if (body.size == Vector3.zero) return;
+
+        // body.min.y is the cat's feet. Lift the cat by the gap between its feet and the floor point
+        transform.position += Vector3.up * (floorPoint.position.y - body.min.y);
+    }  
+    
     // Why this is needed: the cat model's pivot (the point Unity puts on the spot) is NOT at its feet.
     // Skinny and normal cats are scaled down around that pivot, so their feet ended up in the air,
     // and on the desk the big ones sank in. Instead of trusting the pivot, we find the real

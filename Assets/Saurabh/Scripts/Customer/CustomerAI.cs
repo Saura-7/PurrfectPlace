@@ -13,7 +13,9 @@ public class CustomerAI : MonoBehaviour
     public CustomerState currentState;
 
     [Header("References")]
-    public Transform handHoldPoint; 
+    public Transform handHoldPoint;
+
+    public Transform basketFloor;
     public BaseCat heldCat;
 
     [Header("Talking")]
@@ -73,6 +75,7 @@ public class CustomerAI : MonoBehaviour
             }
 
             heldCat = CatFactory.Instance.GenerateGiverCat(handHoldPoint);
+            heldCat.MoveToHands(handHoldPoint, basketFloor);   // feet on the basket floor
 
             // A stray was living outside, so it arrives hungry and dirty
             if (IsStray)
@@ -259,7 +262,7 @@ public class CustomerAI : MonoBehaviour
             if (catInCage != null)
             {
                 heldCat = catInCage;
-                heldCat.MoveTo(handHoldPoint, standOnSurface: false);   // in the hands: no floor to stand on
+                heldCat.MoveToHands(handHoldPoint, basketFloor);   // in the basket, feet on its floor
 
                 // Debug.Log($"[SOA {systemName}] Taker picked up cat '{heldCat.name}' from cage '{targetCage.name}'.");
 
@@ -291,7 +294,7 @@ public class CustomerAI : MonoBehaviour
     {
         if (heldCat == null || !heldCat.OnDesk) return;
         heldCat.OnDesk = false;
-        PlaceCat(handHoldPoint, false);   // back in the hands
+        heldCat.MoveToHands(handHoldPoint, basketFloor);   // back in the basket
     }
 
     // Moves the cat into a new parent and snaps it to that spot
