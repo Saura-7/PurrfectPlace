@@ -54,7 +54,7 @@ public class CatNap : MonoBehaviour
     /// <summary>Lie down for some seconds. Ignored if already napping or held by a customer.</summary>
     public void StartNap(float seconds)
     {
-        if (napping || cat.IsHeldByCustomer) return;
+        if (napping || cat.IsHeldByCustomer || cat.IsCarried) return;
 
         napping = true;
         napLeft = seconds;

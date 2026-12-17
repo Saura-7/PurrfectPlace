@@ -1,0 +1,310 @@
+fileFormatVersion: 2
+guid: 3c9181f4c8bcdbd4690d63cf136a13b3
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat bed1_lambert120_BaseColor.1001
+    second: {fileID: 2800000, guid: 81ea2aeb5150124479d89cc8eef70bde, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat bed1_lambert120_Metallic.1001
+    second: {fileID: 2800000, guid: 8e1b19a56db9efc42acb056c843640d2, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat bed1_lambert120_Normal.1001
+    second: {fileID: 2800000, guid: ebaa7fe46c807684b9d1309e84e8b48e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat bed1_lambert120_Roughness.1001
+    second: {fileID: 2800000, guid: f8ab108f9473aa6468a8b6cc3f353641, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat cage2_aiStandardSurface8_BaseColor
+    second: {fileID: 2800000, guid: 271857d1e464e9d4eafa0ff69f3843c0, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat cage2_aiStandardSurface8_Metallic
+    second: {fileID: 2800000, guid: 78721718369184742babcd417d5c1339, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat cage2_aiStandardSurface8_Normal
+    second: {fileID: 2800000, guid: 2dfe9e607ae74b54a91abd568b9f9e53, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat cage2_aiStandardSurface8_Roughness
+    second: {fileID: 2800000, guid: d5ae1195b769e0a4aa3365cb7c2dbd9a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers1.2_lambert121_BaseColor.1001
+    second: {fileID: 2800000, guid: b0660ec477010f5498da8213d914e94f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers1.2_lambert121_Metallic.1001
+    second: {fileID: 2800000, guid: 2d8612980e311d147a3f9bc8ec42d041, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers1.2_lambert121_Normal.1001
+    second: {fileID: 2800000, guid: 8239df97be34f7a4c9faaa6ef8d45ffd, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers1.2_lambert121_Roughness.1001
+    second: {fileID: 2800000, guid: 57d178676f8176146bfa381ef1130909, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers2.1_lambert106_BaseColor.1012
+    second: {fileID: 2800000, guid: 617a676e9c5b71e4b95f355a70e08b80, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers2.1_lambert106_Metallic.1002
+    second: {fileID: 2800000, guid: 2b1c654b66deb08489e03ddd6a1e92f1, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers2.1_lambert106_Normal.1012
+    second: {fileID: 2800000, guid: eb2d4983b57a35647a25a63599240e03, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: cat scracthers2.1_lambert106_Roughness.1002
+    second: {fileID: 2800000, guid: 294b61b8dd5a4704a860fc12903404df, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: door1_lambert127_BaseColor
+    second: {fileID: 2800000, guid: 291f7a752bee34245937ead0bc426929, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: door1_lambert127_Metallic
+    second: {fileID: 2800000, guid: 666a2def2b177fe4e96d0a6fc01e96b4, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: door1_lambert127_Normal
+    second: {fileID: 2800000, guid: 9fd54caa0b8469a4aac07743f7acb4f7, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: door1_lambert127_Roughness
+    second: {fileID: 2800000, guid: adffeac830bab3b48950ba57226b1337, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: food bowl2_lambert129_BaseColor
+    second: {fileID: 2800000, guid: 6c01bfa5d8fb56b40b236e351df2642e, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: food bowl2_lambert129_Metallic
+    second: {fileID: 2800000, guid: 3eb6144233ee6d54ea78207cbb04b10f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: food bowl2_lambert129_Normal
+    second: {fileID: 2800000, guid: 7c4c270e9b2775e4c9b8b23fc9a03462, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: food bowl2_lambert129_Roughness
+    second: {fileID: 2800000, guid: 672967ef04697a84abaa628a432f7c23, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: reception table_lambert102_BaseColor.1001
+    second: {fileID: 2800000, guid: 5ebf74d49ff59ec4f81dab35e435954a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: reception table_lambert102_Metallic.1001
+    second: {fileID: 2800000, guid: ab8abbadfe7b4e940a83448890646487, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: reception table_lambert102_Normal.1001
+    second: {fileID: 2800000, guid: eb655066ab77cff4f9df44931e597664, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: reception table_lambert102_Roughness.1001
+    second: {fileID: 2800000, guid: 5aafb75c4bb3bf44ca2e1ef0227eab5a, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: tunnels2_lambert128_BaseColor
+    second: {fileID: 2800000, guid: babb5e81efbaf2c43b6006cd1f20ee11, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: tunnels2_lambert128_Metallic
+    second: {fileID: 2800000, guid: 8e3b96775d03fc54f810766fce051307, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: tunnels2_lambert128_Normal
+    second: {fileID: 2800000, guid: d34a81892d24dee458fd850bcfe1ea77, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: tunnels2_lambert128_Roughness
+    second: {fileID: 2800000, guid: 2c3cb7e8a15dcc846b065357d228234d, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall door2_lambert118_BaseColor
+    second: {fileID: 2800000, guid: b7ddd66fdab833e40bd3e3a1fa1f09eb, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall door2_lambert118_Metallic
+    second: {fileID: 2800000, guid: b9a1901b7d65f4f4fb78920093502bee, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall door2_lambert118_Normal
+    second: {fileID: 2800000, guid: deb9182e4c081eb4db84046ac532179f, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall door2_lambert118_Roughness
+    second: {fileID: 2800000, guid: d0bdeca3958b8d9408a20786f7dc5b7c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall3_lambert114_BaseColor
+    second: {fileID: 2800000, guid: 82ce52dd58e700c4e9166e1cc6065757, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall3_lambert114_Metallic
+    second: {fileID: 2800000, guid: 16db7941587dd5f4da92f20555a674b4, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall3_lambert114_Normal
+    second: {fileID: 2800000, guid: 56bc17aa168a6e84b8ace29da278d6ea, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: wall3_lambert114_Roughness
+    second: {fileID: 2800000, guid: 8a7534977d0a9e14a9c8b7eec872329f, type: 3}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -71,11 +71,11 @@ public class CatIdle : MonoBehaviour
 
     private bool CanAct()
     {
-        return Time.timeScale > 0f                              // not paused or on the summary
-               && !cat.IsHeldByCustomer                        // not in someone's arms or on the desk
+        return Time.timeScale > 0f                                // not paused or on the summary
+               && !cat.IsHeldByCustomer && !cat.IsCarried         // not in someone's arms or on the desk
                && (reaction == null || !reaction.IsPlaying)    // not mid-hop from feeding or petting
                && (face == null || !face.IsGlancing)           // head not already busy
-               && turning == null                              // not already turning
+               && turning == null                                 // not already turning
                && (nap == null || !nap.IsNapping);             // not asleep
     }
 

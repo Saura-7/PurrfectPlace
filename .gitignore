@@ -106,3 +106,11 @@ InitTestScene*.unity*
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 .plastic/
+
+# Rider settings
+.idea/
+# Unity Version Control leftover
+ignore.conf
+# AI tool instruction files (not part of the game)
+.agents/
+.claude/

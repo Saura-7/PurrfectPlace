@@ -207,8 +207,8 @@ public class TutorialNote : MonoBehaviour
         string label;
         switch (step)
         {
-            case TutorialStep.Feed:     label = $"Feed a cat [{feed}]"; break;
-            case TutorialStep.Clean:    label = $"Clean a cat [{clean}]"; break;
+            case TutorialStep.Feed: label = $"Feed a cat [hold {feed}]"; break;
+            case TutorialStep.Clean: label = $"Clean a cat [hold {clean}]"; break;
             case TutorialStep.Computer: label = "Use the shop computer"; break;
             case TutorialStep.OpenShop: label = $"Open the shop at the sign [{click}]"; break;
             case TutorialStep.Serve:    label = $"Talk to the customer at the desk [{use}]"; break;

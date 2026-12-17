@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
+
 public class CustomerSpawner : MonoBehaviour
 {
     // Every kind of visitor the shop can get. Add new kinds here later (e.g. red-flag adopters).
