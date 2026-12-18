@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// The decor catalog screen. It shows one row per DecorSlot and forwards Buy presses to the slot.
@@ -36,6 +37,15 @@ public class DecorMonitor : MonoBehaviour
     [SerializeField] private TextMeshProUGUI gpText;
     [SerializeField] private List<Row> rows = new List<Row>();
 
+    [Header("Decor catalogue (cards are spawned from a template)")]
+    [SerializeField] private List<DecorSlot> decorSlots = new List<DecorSlot>(); // one card per slot, in this order
+    [SerializeField] private DecorRowView rowTemplate;   // the switched-off master card
+    [SerializeField] private RectTransform content;      // the Content object the cards go inside
+    [SerializeField] private RectTransform viewport;     // the Viewport object: the window the cards scroll behind
+    [SerializeField] private float scrollStep = 0.15f;   // how far one wheel notch moves the list (about one card)
+    [SerializeField] private RectTransform scrollTrack;    // the thin strip beside the cards
+    [SerializeField] private RectTransform scrollHandle;   // the block inside it that moves
+
     [Header("Tabs")]
     [SerializeField] private List<Tab> tabs = new List<Tab>();
     [SerializeField] private Color activeTabColor = new Color32(0x2C, 0x8C, 0x88, 0xFF);  // teal
@@ -47,6 +57,9 @@ public class DecorMonitor : MonoBehaviour
 
     private void Start()
     {
+        BuildDecorRows();   // must come first, so the new cards are in 'rows' before their buttons are hooked up
+        UpdateRowColliders();   // cards that start outside the window must not be clickable
+        UpdateScrollbar();      // show the bar at the right size from the start
         foreach (Row row in rows)
         {
             // Copy the loop variable so each button remembers its OWN row
@@ -123,7 +136,109 @@ public class DecorMonitor : MonoBehaviour
         }
     }
 
-    // Show one tab's page and hide the others. A hidden page's buttons are switched off with it,
+    // Makes one card per DecorSlot by copying the template, and adds it to 'rows'
+    // so Refresh, Buy and the prompt text treat it like a hand-made row.
+    private void BuildDecorRows()
+    {
+        if (rowTemplate == null || content == null) return;   // nothing set up, so do nothing
+
+        foreach (DecorSlot slot in decorSlots)
+        {
+            // false = keep the template's own size and scale, not its world position
+            DecorRowView view = Instantiate(rowTemplate, content, false);
+            view.gameObject.SetActive(true);              // the template is switched off, so its copy starts off too
+            view.gameObject.name = "Row_" + slot.ItemName;
+
+            rows.Add(new Row
+            {
+                slot = slot,
+                nameText = view.nameText,
+                priceText = view.priceText,
+                descText = view.descText,
+                buttonLabel = view.buttonLabel,
+                buttonImage = view.buttonImage,
+                buyButton = view.buyButton
+            });
+        }
+
+        // Layouts normally update at the end of the frame. Force it now so Content has its real height.
+        LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+    }
+
+    private void Update()
+    {
+        // Only scroll while the player is sitting at the shop PC and the Decor page is showing
+        if (!ShopComputer.IsOpen || content == null || !content.gameObject.activeInHierarchy) return;
+        if (Mouse.current == null) return;   // no mouse plugged in
+
+        float wheel = Mouse.current.scroll.ReadValue().y;   // up is positive, down is negative
+        if (wheel == 0f) return;
+
+        // Mathf.Sign gives just +1 or -1, so every mouse and platform moves the same distance per notch
+        float direction = Mathf.Sign(wheel);
+
+        Vector2 pos = content.anchoredPosition;
+        pos.y -= direction * scrollStep;   // wheel up moves the list down, like every other scroll list
+
+        // The list may only move between "first card at the top" (0) and "last card at the bottom"
+        float maxScroll = Mathf.Max(0f, content.rect.height - viewport.rect.height);
+        pos.y = Mathf.Clamp(pos.y, 0f, maxScroll);
+
+        content.anchoredPosition = pos;
+        UpdateRowColliders();
+        UpdateScrollbar();      // move the handle every time the list moves
+    }
+
+    // Sizes and places the scrollbar handle to match how much of the list is showing
+    private void UpdateScrollbar()
+    {
+        if (scrollTrack == null || scrollHandle == null || viewport == null) return;
+
+        float contentHeight = content.rect.height;
+        float viewHeight = viewport.rect.height;
+
+        // If everything fits in the window there is nothing to scroll, so hide the bar.
+        // The small extra (0.01, about one gap) stops a bar appearing when the list is only a hair too tall.
+        bool needed = contentHeight > viewHeight + 0.01f;
+        scrollTrack.gameObject.SetActive(needed);
+        if (!needed) return;
+
+        float trackHeight = scrollTrack.rect.height;
+
+        // The handle is as tall as the visible part is of the whole list
+        float handleHeight = trackHeight * (viewHeight / contentHeight);
+        handleHeight = Mathf.Max(handleHeight, trackHeight * 0.1f);   // never shrink to a sliver
+
+        // How far down the list is scrolled: 0 = top, 1 = bottom
+        float maxScroll = contentHeight - viewHeight;
+        float fraction = Mathf.Clamp01(content.anchoredPosition.y / maxScroll);
+
+        // sizeDelta.x keeps the side margins we set; only the height changes.
+        // The handle hangs from the top of the track, so moving down is a negative Y.
+        scrollHandle.sizeDelta = new Vector2(scrollHandle.sizeDelta.x, handleHeight);
+        scrollHandle.anchoredPosition = new Vector2(0f, -(trackHeight - handleHeight) * fraction);
+    }
+
+    // A mask hides the pixels of cards outside the window but not their colliders,
+    // so a Buy button that has scrolled out of view could still be clicked. Switch those off.
+    private void UpdateRowColliders()
+    {
+        if (viewport == null) return;
+
+        foreach (Row row in rows)
+        {
+            // Only the spawned cards live inside Content. The cage rows on the Upgrades page are left alone.
+            if (row.buyButton == null || !row.buyButton.transform.IsChildOf(content)) continue;
+
+            // Turn the button's world position into the Viewport's own space, then check it is inside the window
+            Vector3 local = viewport.InverseTransformPoint(row.buyButton.transform.position);
+            bool visible = local.y > viewport.rect.yMin && local.y < viewport.rect.yMax;
+
+            row.buyButton.GetComponent<Collider>().enabled = visible;
+        }
+    }
+
+    // Show one tab's page and hide the others.
     // so their colliders can't be clicked by accident.
     private void ShowTab(int index)
     {
