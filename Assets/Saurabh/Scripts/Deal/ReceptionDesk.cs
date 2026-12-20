@@ -133,6 +133,12 @@ public class ReceptionDesk : MonoBehaviour
 
     private void ProcessTransaction()
     {
+        // You must stand at the desk spot to serve. Already in deal mode? Then you're in place.
+        if (DealMode.Instance != null && !DealMode.IsOpen && !DealMode.Instance.PlayerInPlace())
+        {
+            MessageUI.Notify("Stand behind the desk to serve customers", ToastKind.Bad);
+            return;
+        }
         currentInteractingCustomer = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
         if (currentInteractingCustomer != null && currentInteractingCustomer.IsSayingGoodbye) return;   // already adopted, just leaving
         bool panelWasOpen = dealUIPanel.activeSelf;   // clicking again shouldn't replay the animation
@@ -174,9 +180,11 @@ public class ReceptionDesk : MonoBehaviour
 
             // Both kinds of customer set the cat down on the desk while you decide
             currentInteractingCustomer.PutCatOnDesk(deskCatSpot);
-
+            
+            
             if (!panelWasOpen)
             {
+                if (DealMode.Instance != null) DealMode.Instance.Enter();
                 Juice.PopIn(dealUIPanel.transform, 0.25f);                    // the deal screen pops open
                 Juice.Squash(currentInteractingCustomer.heldCat.transform);   // the cat lands softly on the desk
                 if (cat.IsRare)
@@ -362,5 +370,6 @@ public class ReceptionDesk : MonoBehaviour
         if (currentInteractingCustomer != null) currentInteractingCustomer.TakeCatBack();
         currentInteractingCustomer = null;
         if (dealUIPanel != null) dealUIPanel.SetActive(false);
+        if (DealMode.Instance != null) DealMode.Instance.Exit();
     }
 }

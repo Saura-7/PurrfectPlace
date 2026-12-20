@@ -157,8 +157,9 @@ public class DealScreen : MonoBehaviour
 
     private void SetButtons(string acceptVerb, int declineRep)
     {
-        acceptLabel.text = acceptVerb;
-        declineNote.text = declineRep > 0 ? $"-{declineRep} reputation" : "";
+        // The buttons are gone for now, so these labels may not exist. Skip them if so.
+        if (acceptLabel != null) acceptLabel.text = acceptVerb;
+        if (declineNote != null) declineNote.text = declineRep > 0 ? $"-{declineRep} reputation" : "";
     }
 
     // "You have 160 GP · 1 free cage", with any problem in coral, so the player sees it BEFORE pressing Buy

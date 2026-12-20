@@ -54,7 +54,7 @@ public class GuideArrow : MonoBehaviour
         bool show = false;
 
         // Paused, on the day summary (time frozen) or seated at the shop PC: no arrow
-        if (cam != null && Time.timeScale > 0f && !ShopComputer.IsOpen && TryGetTarget(out Vector3 target))
+        if (cam != null && Time.timeScale > 0f && !ShopComputer.IsOpen && !DealMode.IsOpen && TryGetTarget(out Vector3 target))
         {
             show = PlaceArrow(cam, target);
         }

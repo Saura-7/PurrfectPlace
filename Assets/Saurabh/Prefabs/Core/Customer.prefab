@@ -63,7 +63,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: f34b4bb5181a10a4da6298cd9049472b, type: 2}
@@ -398,7 +398,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6fe59da012b54bb4a89efb5f3c32a61f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerPatience
-  patienceSeconds: 45
+  patienceSeconds: 30
   startDay: 3
   showBarBelow: 1
   warnBelow: 0.25
@@ -495,6 +495,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: BasketVisual
       objectReference: {fileID: 0}
+    - target: {fileID: 2351048600652485097, guid: 3e8dc23a78c4011469f914bb7f3541be, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3163178122271321485, guid: 3e8dc23a78c4011469f914bb7f3541be, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 4735227687497338731, guid: 3e8dc23a78c4011469f914bb7f3541be, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.1104454
@@ -535,6 +543,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8734694726805467484, guid: 3e8dc23a78c4011469f914bb7f3541be, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8734694726805467484, guid: 3e8dc23a78c4011469f914bb7f3541be, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5a25d5a35c0b09b40bf98cda2e735e93, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

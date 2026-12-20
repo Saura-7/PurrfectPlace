@@ -18,11 +18,16 @@ public class CustomerSpawner : MonoBehaviour
         [Min(0)] public float emptyShopBonus;    // extra weight added when the shop has no cats at all
         [Min(0)] public float weightPerCatShown; // extra weight for each cat waiting for adoption (more choice = more adopters)
         public bool needsCatToAdopt;             // only comes if a cat is waiting for adoption
+        public bool needsFreeCage;               // early days: only comes if the shop has a free cage
     }
 
     public GameObject customerPrefab;
     public Transform spawnPoint;
     private bool firstSpawnOfDay;
+    private bool noFreeCageNow;                      // set before each pick: true if every cage is taken (early days)
+    private bool blockStreak;                        // true while the "no three in a row" rule is on
+    private CustomerKind lastKind, secondLastKind;   // the last two customers sent
+    private int spawnedCount;                        // how many customers so far today
 
     [Header("Spawn Settings")]
     public float minSpawnTime = 10f;
@@ -75,6 +80,11 @@ public class CustomerSpawner : MonoBehaviour
 
         CoreEconomySystem.Tally($"Arrived · {kind}");
 
+        // Remember the last two kinds, for the "no three in a row" rule
+        secondLastKind = lastKind;
+        lastKind = kind;
+        spawnedCount++;
+
         // Spawn and initialize
         GameObject newCustomer = Instantiate(customerPrefab, spawnPoint.position, spawnPoint.rotation);
         CustomerAI ai = newCustomer.GetComponent<CustomerAI>();
@@ -94,9 +104,21 @@ public class CustomerSpawner : MonoBehaviour
         bool shopEmpty = CageManager.Instance.CatCount == 0 && day <= emptyShopBonusUntilDay;
         int catsShown = CageManager.Instance.CatsForAdoption;
 
-        // Add up the weights of everyone who is allowed to come right now
+        // Early days: don't send someone who needs a cage when every cage is taken
+        noFreeCageNow = day <= emptyShopBonusUntilDay
+                        && CageManager.Instance.allCages.Count - CageManager.Instance.CatCount <= 0;
+
+        // First try with the "no three of the same kind in a row" rule on
+        blockStreak = true;
         float total = 0f;
         foreach (PoolEntry entry in pool) total += WeightOf(entry, shopEmpty, catsShown);
+
+        // If that left nobody, drop the rule rather than skip the customer
+        if (total <= 0f)
+        {
+            blockStreak = false;
+            foreach (PoolEntry entry in pool) total += WeightOf(entry, shopEmpty, catsShown);
+        }
         if (total <= 0f) return null;
 
         // Roll a number between 0 and the total, then walk the list until the roll lands in a row
@@ -124,6 +146,10 @@ public class CustomerSpawner : MonoBehaviour
     private float WeightOf(PoolEntry entry, bool shopEmpty, int catsShown)
     {
         if (entry.needsCatToAdopt && catsShown == 0) return 0f;
+        if (entry.needsFreeCage && noFreeCageNow) return 0f;   // early days, no cage free
+
+        // No third customer of the same kind in a row
+        if (blockStreak && spawnedCount >= 2 && lastKind == secondLastKind && entry.kind == lastKind) return 0f;
         // Residents make the shop a little more charming to adopters (only affects rows that come for cats)
         float residentBonus = entry.weightPerCatShown > 0f ? adopterWeightPerResident * ResidentCats.Count : 0f;
 
@@ -141,6 +167,7 @@ public class CustomerSpawner : MonoBehaviour
     public void StartSpawning()
     {
         firstSpawnOfDay = true;
+        spawnedCount = 0;   // a new day starts with a clean streak
         StopAllCoroutines();
         StartCoroutine(SpawnRoutine());
     }
