@@ -181,10 +181,10 @@ public class ReceptionDesk : MonoBehaviour
             // Both kinds of customer set the cat down on the desk while you decide
             currentInteractingCustomer.PutCatOnDesk(deskCatSpot);
             
+            if (DealMode.Instance != null) DealMode.Instance.Enter();
             
             if (!panelWasOpen)
             {
-                if (DealMode.Instance != null) DealMode.Instance.Enter();
                 Juice.PopIn(dealUIPanel.transform, 0.25f);                    // the deal screen pops open
                 Juice.Squash(currentInteractingCustomer.heldCat.transform);   // the cat lands softly on the desk
                 if (cat.IsRare)
