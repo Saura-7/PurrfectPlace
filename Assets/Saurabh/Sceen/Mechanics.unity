@@ -544,9 +544,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 291565161}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0.3, y: 1}
-  m_AnchoredPosition: {x: -16.999844, y: 0}
+  m_AnchorMin: {x: 0.3, y: 0}
+  m_AnchorMax: {x: 0.6, y: 1}
+  m_AnchoredPosition: {x: -118.99985, y: 0}
   m_SizeDelta: {x: 49.999992, y: -70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &88341592
@@ -923,9 +923,9 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 291565161}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.3, y: 0}
-  m_AnchorMax: {x: 0.6, y: 1}
-  m_AnchoredPosition: {x: -11.00042, y: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0.3, y: 1}
+  m_AnchoredPosition: {x: 90.99959, y: 0}
   m_SizeDelta: {x: 49.999992, y: -70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &121268477
@@ -2029,6 +2029,7 @@ GameObject:
   - component: {fileID: 291565164}
   - component: {fileID: 291565163}
   - component: {fileID: 291565162}
+  - component: {fileID: 291565165}
   m_Layer: 0
   m_Name: RegisterScreen
   m_TagString: Untagged
@@ -2122,6 +2123,22 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &291565165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291565160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df9dfa1e7f1f1554aaabd5932858f5d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RegisterScreen
+  register: {fileID: 8881971905857810045}
+  priceText: {fileID: 121268477}
+  paidText: {fileID: 88341592}
+  giveText: {fileID: 1963532183}
 --- !u!1 &298195925
 GameObject:
   m_ObjectHideFlags: 0
@@ -15799,6 +15816,10 @@ PrefabInstance:
       value: ReceptionDeskTarget
       objectReference: {fileID: 0}
     - target: {fileID: 6648498565523766857, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
+      propertyPath: register
+      value: 
+      objectReference: {fileID: 8881971905857810045}
+    - target: {fileID: 6648498565523766857, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
       propertyPath: dealScreen
       value: 
       objectReference: {fileID: 9083002098117569176}
@@ -17081,7 +17102,12 @@ MonoBehaviour:
   closedZ: -0.107354
   openZ: 0.288646
   slideTime: 0.2
-  changeDue: 13
+  slotColliders:
+  - {fileID: 1018756507}
+  - {fileID: 2107469971}
+  - {fileID: 1673785204}
+  - {fileID: 1191261487}
+  - {fileID: 1972805199}
 --- !u!1 &8902729620363214518
 GameObject:
   m_ObjectHideFlags: 0

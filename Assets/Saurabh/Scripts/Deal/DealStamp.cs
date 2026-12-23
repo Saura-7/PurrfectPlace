@@ -29,7 +29,8 @@ public class DealStamp : MonoBehaviour
     public void Stamp()
     {
         Debug.Log($"Stamp pressed. Deal mode open: {DealMode.IsOpen}, already stamping: {anyStamping}");
-        if (anyStamping || !DealMode.IsOpen) return;   // only works during a deal
+        if (anyStamping || !DealMode.IsOpen) return;
+        if (CashRegister.Instance != null && CashRegister.Instance.IsWaiting) return;   // already approved
         StartCoroutine(StampRoutine());
     }
 

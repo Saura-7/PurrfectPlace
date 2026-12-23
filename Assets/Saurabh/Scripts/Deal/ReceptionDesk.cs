@@ -14,6 +14,10 @@ public class ReceptionDesk : MonoBehaviour
     [Header("UI References")]
     public GameObject dealUIPanel; 
     [SerializeField] private DealScreen dealScreen;   // draws the deal on the monitor (header, big number, buttons)
+    [SerializeField] private CashRegister register;
+
+    private void Start()     => register.Finished += CompleteDeal;
+    private void OnDestroy() => register.Finished -= CompleteDeal;    
 
     private InputSystem_Actions inputActions;
     private InputAction CompleteDealAction;
@@ -29,7 +33,8 @@ public class ReceptionDesk : MonoBehaviour
     [SerializeField] private TipData rareCatTip;             // shown the first time a rare cat lands on the desk
     // One desk in the shop, so other scripts (like CustomerPatience) can reach it
     public static ReceptionDesk Instance { get; private set; }
-
+    
+    
     private void Awake()
     {
         Instance = this;
@@ -200,8 +205,52 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
+    // The green stamp calls this. It decides whether the deal can happen and who pays what.
     public void AcceptDeal()
     {
+        if (currentInteractingCustomer == null || register.IsWaiting) return;
+
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
+        {
+            int paid = PickPayment(currentDealPrice);
+            register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
+            return;
+        }
+
+        bool noCage = CageManager.Instance.GetAvailableCage() == null;
+        bool tooPoor = currentDealPrice > 0 && CoreEconomySystem.Instance.GetGP(systemName) < currentDealPrice;
+
+        if (noCage || tooPoor)
+        {
+            MessageUI.Notify(noCage ? "No free cage!" : "Not enough GP!", ToastKind.Bad);
+            HandleReject(true);
+            return;
+        }
+
+        if (currentDealPrice == 0) CompleteDeal(0);                         // a stray: nothing to pay
+        else register.BeginPayment(currentDealPrice, 0, currentDealPrice);  // a Giver
+    }
+
+    // What a Taker hands over: exact, or rounded up to the next 10, 50 or 100
+    [SerializeField, Range(0f, 1f)] private float exactPayChance = 0.15f;   // how often they pay exactly
+    [SerializeField, Range(0f, 1f)] private float looseCoinChance = 0.4f;   // how often coins come on top    
+
+    // What a Taker hands over: usually more than the price, so there is change to count
+    private int PickPayment(int price)
+    {
+        if (Random.value < exactPayChance) return price;   // Random.value is 0 to 1
+
+        int[] notes = { 10, 50, 100 };
+        int note = notes[Random.Range(0, notes.Length)];
+        int paid = (price / note + 1) * note;              // the next multiple of the note ABOVE the price
+        if (Random.value < looseCoinChance) paid += Random.Range(1, 5);   // adds 1 to 4 (5 is not included)
+        return paid;
+    }
+
+    // The money is settled. 'extra' is what the player gave beyond what was owed.
+    private void CompleteDeal(int extra)
+    {
+        if (currentInteractingCustomer == null) return;
         if (currentInteractingCustomer == null) return;
 
         int repGain = 0;   // how much reputation this deal earns (0 = none)
@@ -218,7 +267,7 @@ public class ReceptionDesk : MonoBehaviour
             // A trusted shelter gets a donation on top of the adoption fee
             int donation = ReputationLevels.Donation;
 
-            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation, systemName);
+            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation - extra, systemName);
             CoreEconomySystem.Tally($"Adopted · {CareRules.Name(CareRules.TierOf(care))}");
             CoreEconomySystem.Tally("Adoption fees (GP)", currentDealPrice);
             if (donation > 0) CoreEconomySystem.Tally("Donations (GP)", donation);
@@ -249,7 +298,7 @@ public class ReceptionDesk : MonoBehaviour
             {
                 if (currentDealPrice > 0)
                 {
-                    CoreEconomySystem.Instance.ModifyGP(-currentDealPrice, systemName);
+                    CoreEconomySystem.Instance.ModifyGP(-(currentDealPrice + extra), systemName);
                     AudioManager.Play(Sfx.CoinsOut);
                 }
                 DayManager.RecordCatBought();
@@ -317,6 +366,7 @@ public class ReceptionDesk : MonoBehaviour
     // The Reject button on the deal monitor calls this. The player chose to say no.
     public void RejectDeal()
     {
+        if (register.IsWaiting) return;   // already approved        
         HandleReject(false);
     }
 
@@ -326,6 +376,7 @@ public class ReceptionDesk : MonoBehaviour
     private void HandleReject(bool forcedByGame, bool walkedOut = false)
     {
         if (currentInteractingCustomer == null) return;
+        register.Clear();        
         CoreEconomySystem.Tally(walkedOut ? "Refused · walked out" : forcedByGame ? "Refused · couldn't" : "Refused · chose to");
 
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
@@ -367,6 +418,7 @@ public class ReceptionDesk : MonoBehaviour
 
     public void CancelCurrentDeal()
     {
+        register.Clear();        
         if (currentInteractingCustomer != null) currentInteractingCustomer.TakeCatBack();
         currentInteractingCustomer = null;
         if (dealUIPanel != null) dealUIPanel.SetActive(false);

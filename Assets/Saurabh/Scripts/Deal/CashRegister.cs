@@ -12,33 +12,57 @@ public class CashRegister : MonoBehaviour
     [SerializeField] private float closedZ = -0.0634f;
     [SerializeField] private float openZ = 0.2487f;
     [SerializeField] private float slideTime = 0.2f;
-    [SerializeField] private int changeDue = 0;   // the deal will set this later
+    [SerializeField] private Collider[] slotColliders;   // the 5 money slots
 
     public bool IsOpen { get; private set; }
+    public bool IsWaiting { get; private set; }          // a payment needs settling
+    public int Price { get; private set; }
+    public int Paid { get; private set; }
+    public int ChangeDue { get; private set; }
     public int Giving { get; private set; }
-    public event Action<int> Finished;            // the deal will listen to this
-    public event Action Changed;                  // the screen listens to this
-    public int ChangeDue => changeDue;            // others can read it, not change it
+    public event Action<int> Finished;                   // sends how much EXTRA was given
+    public event Action Changed;                         // the screen listens to this
 
     private readonly Stack<int> added = new Stack<int>();
     private Coroutine slide;
+    private static bool hintShown;
 
     private void Awake()
     {
         Instance = this;
         SetDrawerZ(closedZ);
+        SetSlots(false);
     }
 
     private void Update()
     {
         if (!IsOpen || !DealMode.IsOpen) return;
         if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) TryFinish();
+        else if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) Undo();
+    }
+
+    // The deal calls this after the green stamp
+    public void BeginPayment(int price, int paid, int changeDue)
+    {
+        Price = price;
+        Paid = paid;
+        ChangeDue = changeDue;
+        Giving = 0;
+        added.Clear();
+        IsWaiting = true;
+        Changed?.Invoke();
+
+        if (!hintShown)
+        {
+            hintShown = true;
+            MessageUI.Notify("Open the drawer and count out GIVE. Right click undoes.", ToastKind.Info);
+        }
     }
 
     // The drawer front calls this
     public void ToggleDrawer()
     {
-        if (!DealMode.IsOpen) return;
+        if (!DealMode.IsOpen || !IsWaiting) return;
         if (IsOpen) TryFinish();
         else Open();
     }
@@ -59,27 +83,44 @@ public class CashRegister : MonoBehaviour
         Changed?.Invoke();
     }
 
+    // Shuts and empties the register (deal finished, cancelled or lost)
+    public void Clear()
+    {
+        IsOpen = false;
+        IsWaiting = false;
+        Price = Paid = ChangeDue = Giving = 0;
+        added.Clear();
+        SetSlots(false);
+        Slide(closedZ);
+        Changed?.Invoke();
+    }
+
     private void Open()
     {
-        Giving = 0;
-        added.Clear();
         IsOpen = true;
+        SetSlots(true);
         Slide(openZ);
-        Changed?.Invoke();
     }
 
     private void TryFinish()
     {
-        if (Giving < changeDue)
+        if (Giving < ChangeDue)
         {
-            MessageUI.Notify($"Still owed {changeDue - Giving} GP", ToastKind.Bad);
+            MessageUI.Notify($"Still owed {ChangeDue - Giving} GP", ToastKind.Bad);
             return;
         }
-        IsOpen = false;
-        Slide(closedZ);
-        Finished?.Invoke(Giving);
+        int extra = Giving - ChangeDue;   // read it before Clear() wipes the numbers
+        if (extra > 0) MessageUI.Notify($"You gave {extra} GP too much", ToastKind.Bad);
+        Clear();
+        Finished?.Invoke(extra);
     }
 
+    // Slots can only be aimed at while the drawer is open
+    private void SetSlots(bool on)
+    {
+        foreach (Collider slot in slotColliders) slot.enabled = on;
+    }
+    
     private void Slide(float targetZ)
     {
         if (slide != null) StopCoroutine(slide);
