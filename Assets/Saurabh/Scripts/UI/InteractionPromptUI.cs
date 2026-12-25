@@ -150,8 +150,12 @@ public class InteractionPromptUI : MonoBehaviour
             bool customerWaiting = CustomerQueueManager.Instance != null
                                    && CustomerQueueManager.Instance.GetCurrentCustomerAtDesk() != null;
 
-            return customerWaiting
-                ? $"Serve customer [{InputPrompts.Get(PromptAction.CompleteDeal)}]"
+            if (customerWaiting) return $"Serve customer [{InputPrompts.Get(PromptAction.CompleteDeal)}]";
+            if (DealMode.IsOpen) return "";   // already sitting, nothing to say
+
+            bool behindDesk = DealMode.Instance != null && DealMode.Instance.PlayerInPlace();
+            return behindDesk
+                ? $"Sit at desk [{InputPrompts.Get(PromptAction.CompleteDeal)}]"
                 : "No customer waiting";
         }
 

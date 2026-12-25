@@ -14041,6 +14041,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6920669388924471658, guid: 8579f0981574a834dbb689993b652aa7, type: 3}
+      propertyPath: effects.Array.size
+      value: 13
+      objectReference: {fileID: 0}
+    - target: {fileID: 6920669388924471658, guid: 8579f0981574a834dbb689993b652aa7, type: 3}
+      propertyPath: effects.Array.data[12].clip
+      value: 
+      objectReference: {fileID: 8300000, guid: a8dd8855d77a1d1478f4124a8de7fd84, type: 3}
+    - target: {fileID: 6920669388924471658, guid: 8579f0981574a834dbb689993b652aa7, type: 3}
+      propertyPath: effects.Array.data[12].sound
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 6920669388924471658, guid: 8579f0981574a834dbb689993b652aa7, type: 3}
+      propertyPath: effects.Array.data[12].volume
+      value: 0.8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -21446,6 +21462,7 @@ MonoBehaviour:
   - {fileID: 1673785204}
   - {fileID: 1191261487}
   - {fileID: 1972805199}
+  maxExtra: 20
 --- !u!1 &8902729620363214518
 GameObject:
   m_ObjectHideFlags: 0

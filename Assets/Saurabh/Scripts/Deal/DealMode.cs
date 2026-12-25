@@ -22,7 +22,6 @@ public class DealMode : MonoBehaviour
     private readonly List<Behaviour> blocked = new List<Behaviour>();
     private int openedOnFrame;
     private bool moveArmed;      // true once the walk keys have been released at least once
-    private float emptyTimer;    // how long nobody has been waiting
     private float baseFov;            // the camera's normal field of view, remembered at start
     private Coroutine punchRoutine;   // the running push-in, so we can stop it
 
@@ -62,7 +61,6 @@ public class DealMode : MonoBehaviour
         IsOpen = true;
         openedOnFrame = Time.frameCount;
         moveArmed = false;   // holding W as you arrive must not throw you out
-        emptyTimer = 0f;
 
         // Face the desk every time, whatever the last deal did
         if (dealPanTilt != null)
@@ -115,15 +113,6 @@ public class DealMode : MonoBehaviour
         bool moving = MoveHeld();
         if (!moving) moveArmed = true;
         else if (moveArmed) { Exit(); return; }
-
-        // Nobody waiting for a couple of seconds: leave by yourself
-        bool queueEmpty = CustomerQueueManager.Instance == null || CustomerQueueManager.Instance.Front == null;
-        if (!dealOpen && queueEmpty)
-        {
-            emptyTimer += Time.deltaTime;
-            if (emptyTimer > 2f) Exit();
-        }
-        else emptyTimer = 0f;
     }
 
     // True while any walk input is held (keyboard or gamepad stick)

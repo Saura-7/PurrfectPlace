@@ -145,7 +145,13 @@ public class ReceptionDesk : MonoBehaviour
             return;
         }
         currentInteractingCustomer = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
-        if (currentInteractingCustomer != null && currentInteractingCustomer.IsSayingGoodbye) return;   // already adopted, just leaving
+        // Nobody to serve (empty desk, or they're just saying goodbye): sit down anyway
+        if (currentInteractingCustomer == null || currentInteractingCustomer.IsSayingGoodbye)
+        {
+            currentInteractingCustomer = null;
+            if (DealMode.Instance != null) DealMode.Instance.Enter();
+            return;
+        }
         bool panelWasOpen = dealUIPanel.activeSelf;   // clicking again shouldn't replay the animation
 
         if (currentInteractingCustomer != null && currentInteractingCustomer.heldCat != null)
@@ -213,7 +219,8 @@ public class ReceptionDesk : MonoBehaviour
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
             int paid = PickPayment(currentDealPrice);
-            register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
+            if (paid == currentDealPrice) CompleteDeal(0);   // exact money: nothing to count
+            else register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
             return;
         }
 
@@ -249,7 +256,6 @@ public class ReceptionDesk : MonoBehaviour
     // The money is settled. 'extra' is what the player gave beyond what was owed.
     private void CompleteDeal(int extra)
     {
-        if (currentInteractingCustomer == null) return;
         if (currentInteractingCustomer == null) return;
 
         int repGain = 0;   // how much reputation this deal earns (0 = none)

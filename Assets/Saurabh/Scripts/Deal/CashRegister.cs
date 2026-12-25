@@ -13,6 +13,7 @@ public class CashRegister : MonoBehaviour
     [SerializeField] private float openZ = 0.2487f;
     [SerializeField] private float slideTime = 0.2f;
     [SerializeField] private Collider[] slotColliders;   // the 5 money slots
+    [SerializeField] private int maxExtra = 20;          // overpay above this and the customer hands it back
 
     public bool IsOpen { get; private set; }
     public bool IsWaiting { get; private set; }          // a payment needs settling
@@ -50,21 +51,21 @@ public class CashRegister : MonoBehaviour
         Giving = 0;
         added.Clear();
         IsWaiting = true;
+        Open();               // the drawer slides out by itself
         Changed?.Invoke();
 
         if (!hintShown)
         {
             hintShown = true;
-            MessageUI.Notify("Open the drawer and count out the CHANGE. Right click undoes.", ToastKind.Info);
+            MessageUI.Notify("Count out the CHANGE, then press Space. Right click undoes.", ToastKind.Info);
         }
     }
 
-    // The drawer front calls this
+    // The drawer front calls this (the Inspector links to it by name)
     public void ToggleDrawer()
     {
         if (!DealMode.IsOpen || !IsWaiting) return;
-        if (IsOpen) TryFinish();
-        else Open();
+        TryFinish();   // it's already open, so clicking it means "I'm done"
     }
 
     // Each slot calls this with its own value
@@ -86,6 +87,7 @@ public class CashRegister : MonoBehaviour
     // Shuts and empties the register (deal finished, cancelled or lost)
     public void Clear()
     {
+        if (IsOpen) AudioManager.Play(Sfx.DrawerSlide);   // only if it really has to shut
         IsOpen = false;
         IsWaiting = false;
         Price = Paid = ChangeDue = Giving = 0;
@@ -100,6 +102,7 @@ public class CashRegister : MonoBehaviour
         IsOpen = true;
         SetSlots(true);
         Slide(openZ);
+        AudioManager.Play(Sfx.DrawerSlide);
     }
 
     private void TryFinish()
@@ -110,6 +113,14 @@ public class CashRegister : MonoBehaviour
             return;
         }
         int extra = Giving - ChangeDue;   // read it before Clear() wipes the numbers
+
+        // Honest customer: a big mistake is handed back, a small one is yours to lose
+        if (extra > maxExtra)
+        {
+            MessageUI.Notify($"\"That's {extra} GP too much!\" Right click to take it back.", ToastKind.Bad);
+            return;   // leave TryFinish here, so the drawer stays open
+        }
+
         if (extra > 0) MessageUI.Notify($"You gave {extra} GP too much", ToastKind.Bad);
         Clear();
         Finished?.Invoke(extra);
