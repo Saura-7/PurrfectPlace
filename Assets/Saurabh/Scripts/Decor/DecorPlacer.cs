@@ -365,8 +365,13 @@ public class DecorPlacer : MonoBehaviour
     }
 
     // Is the invisible footprint box free of anything except the floor?
+    // The main room, as an invisible box. Items can only be placed inside it.
+    [SerializeField] private Bounds shopArea = new Bounds(new Vector3(4.4f, 4f, 0.25f), new Vector3(23.2f, 10f, 19.5f));
+
     private bool SpotIsFree()
     {
+        // Outside the main room? Then it's not a valid spot, and the item turns red
+        if (!shopArea.Contains(item.transform.position)) return false;
         Quaternion rot = item.transform.rotation;
         // rot * localCenter turns the centre offset the same way the item is turned
         Vector3 center = item.transform.position + rot * localCenter + Vector3.up * 0.05f;

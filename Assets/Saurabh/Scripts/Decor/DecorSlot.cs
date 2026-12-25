@@ -61,7 +61,7 @@ public class DecorSlot : MonoBehaviour
 
         IsBought = true;
         DropOffZone.Instance.Deliver(this, 1);
-        MessageUI.Notify($"Bought {itemName}! It's waiting at the drop-off.", ToastKind.Good);
+        MessageUI.Notify($"Bought {itemName}! It's outside on the street.", ToastKind.Good);
         return true;
     }
 }
