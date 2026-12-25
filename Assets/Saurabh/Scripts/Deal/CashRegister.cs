@@ -55,7 +55,7 @@ public class CashRegister : MonoBehaviour
         if (!hintShown)
         {
             hintShown = true;
-            MessageUI.Notify("Open the drawer and count out GIVE. Right click undoes.", ToastKind.Info);
+            MessageUI.Notify("Open the drawer and count out the CHANGE. Right click undoes.", ToastKind.Info);
         }
     }
 

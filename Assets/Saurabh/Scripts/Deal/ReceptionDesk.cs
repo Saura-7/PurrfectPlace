@@ -227,8 +227,7 @@ public class ReceptionDesk : MonoBehaviour
             return;
         }
 
-        if (currentDealPrice == 0) CompleteDeal(0);                         // a stray: nothing to pay
-        else register.BeginPayment(currentDealPrice, 0, currentDealPrice);  // a Giver
+        CompleteDeal(0);   // a Giver or a stray: the shop pays the price itself, no register
     }
 
     // What a Taker hands over: exact, or rounded up to the next 10, 50 or 100

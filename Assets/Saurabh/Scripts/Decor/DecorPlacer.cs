@@ -167,7 +167,9 @@ public class DecorPlacer : MonoBehaviour
     {
         if (!valid)
         {
-            MessageUI.Notify("Something is in the way.");
+            // Two reasons a spot can be bad: it's outside the shop, or something is there
+            bool insideShop = shopArea.Contains(item.transform.position);
+            MessageUI.Notify(insideShop ? "Something is in the way." : "Can't place outside the store.");
             return false;
         }
 

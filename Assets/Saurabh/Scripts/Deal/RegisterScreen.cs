@@ -28,6 +28,6 @@ public class RegisterScreen : MonoBehaviour
         bool nothingOwed = register.ChangeDue == 0 && register.Giving == 0;
         string amount = nothingOwed ? "NONE" : $"{register.Giving} / {register.ChangeDue}";
 
-        giveText.text = $"{label}\n<size=180%>{amount}";
+        giveText.text = $"CHANGE\n<size=180%>{amount}";
     }
 }
