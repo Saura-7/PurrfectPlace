@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1198536184907836917}
+  - component: {fileID: 288292752867351392}
   m_Layer: 0
   m_Name: CatScratcherSlope
   m_TagString: Untagged
@@ -33,6 +34,27 @@ Transform:
   - {fileID: 7953554407505088464}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &288292752867351392
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 413771654168381012}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.17, y: 0.15, z: 0.4}
+  m_Center: {x: 0, y: 0.08, z: -0.06}
 --- !u!1 &3040072865693025950
 GameObject:
   m_ObjectHideFlags: 0
