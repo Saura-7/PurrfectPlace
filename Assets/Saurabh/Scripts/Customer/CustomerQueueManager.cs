@@ -73,7 +73,13 @@ public class CustomerQueueManager : MonoBehaviour
             Vector3 targetSpot = queueSpots[i].position;
             bool isFrontOfLine = (i == 0);
             
-            line[i].MoveToQueueSpot(targetSpot, isFrontOfLine);
+            // First in line: face where the spot's blue arrow points (the desk).
+            // Everyone else: face the spot in front of theirs.
+            Vector3 lookDirection = isFrontOfLine
+                ? queueSpots[i].forward
+                : queueSpots[i - 1].position - targetSpot;
+
+            line[i].MoveToQueueSpot(targetSpot, isFrontOfLine, lookDirection);
             // Debug.Log($"[SOA {systemName}] Updated position for customer '{line[i].name}' -> Queue Spot {i} ({targetSpot}).");
             SOALogger.LogState(systemName, SOALogger.Colors.Queue, "UPDATE", $"Customer '{line[i].name}' moved to queue spot {i} ({targetSpot}).");
         }

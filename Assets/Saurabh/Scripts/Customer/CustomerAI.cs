@@ -159,6 +159,13 @@ public class CustomerAI : MonoBehaviour
         }
 
 
+        // Standing in the queue? Turn to face the right way.
+        bool inQueue = currentState == CustomerState.WalkingToRegister || currentState == CustomerState.WaitingAtRegister;
+        bool standing = inQueue && !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+        agent.updateRotation = !standing;   // walking: the agent turns them. Standing: we do.
+        if (standing)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, queueFacing, queueTurnSpeed * Time.deltaTime);
+
         if (currentState == CustomerState.LookingForCat && !targetMoving)
         {
             if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance)
@@ -221,8 +228,13 @@ public class CustomerAI : MonoBehaviour
         }
     }
 
-    public void MoveToQueueSpot(Vector3 spotPosition, bool isAtRegister)
+    private Quaternion queueFacing = Quaternion.identity;     // which way to face in the queue
+    [SerializeField] private float queueTurnSpeed = 240f;     // degrees per second
+
+    public void MoveToQueueSpot(Vector3 spotPosition, bool isAtRegister, Vector3 lookDirection)
     {
+        lookDirection.y = 0f;   // stay upright, never tilt up or down
+        if (lookDirection != Vector3.zero) queueFacing = Quaternion.LookRotation(lookDirection);
         currentState = CustomerState.WalkingToRegister;
         isAtFrontOfLine = isAtRegister;
         agent.SetDestination(spotPosition);
