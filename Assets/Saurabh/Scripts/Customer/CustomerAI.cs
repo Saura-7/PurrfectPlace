@@ -7,7 +7,7 @@ public class CustomerAI : MonoBehaviour
     private readonly string systemName = "CustomerAI";
 
     public enum CustomerType { Taker, Giver }
-    public enum CustomerState { Entering, LookingForCat, WalkingToRegister, WaitingAtRegister, Leaving }
+    public enum CustomerState { Entering, LookingForCat, WalkingToRegister, WaitingAtRegister, Leaving, Browsing }
 
     public CustomerType myType;
     public CustomerState currentState;
@@ -46,6 +46,19 @@ public class CustomerAI : MonoBehaviour
 
     public Transform HomeCage => targetCage;
 
+    [Header("Visitors (when there is no cat to adopt)")]
+    [SerializeField] private float lookSeconds = 1.5f;    // looks around before speaking
+    [SerializeField] private float afterLineSeconds = 2.5f;   // stays while the bubble is read
+    [SerializeField] private string[] noCatLines =
+    {
+        "No cats today?",
+        "I'll come back later.",
+        "Oh, none free right now.",
+    };
+
+    private Transform browseSpot;   // where visitors stand and look around
+    private bool lookingAround;     // makes sure the look-around starts only once
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -56,6 +69,8 @@ public class CustomerAI : MonoBehaviour
         if (exitObj != null) exitDoor = exitObj.transform;
         GameObject doorObj = GameObject.Find("DoorChimePoint");
         if (doorObj != null) doorChimePoint = doorObj.transform;
+        GameObject browseObj = GameObject.Find("BrowseSpot");
+        if (browseObj != null) browseSpot = browseObj.transform;
         AskFactor = Random.Range(minAskFactor, maxAskFactor);
     }
 
@@ -97,6 +112,14 @@ public class CustomerAI : MonoBehaviour
             // Debug.Log($"[SOA {systemName}] Taker initialized. Setting state to Entering.");
             ChangeState(CustomerState.Entering);
         }
+    }
+
+    // The spawner calls this for someone who drops in while the shop has no cats.
+    // They are still a Taker, they just never pick up a cat or join the queue.
+    public void InitializeVisitor()
+    {
+        myType = CustomerType.Taker;
+        ChangeState(CustomerState.Browsing);
     }
 
     // Listen for "an item was picked up or put down". Always unsubscribe again, or a destroyed customer keeps being called.
@@ -184,6 +207,15 @@ public class CustomerAI : MonoBehaviour
                 }
             }
         }
+        else if (currentState == CustomerState.Browsing)
+        {
+            bool arrived = !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+            if (arrived && !lookingAround)
+            {
+                lookingAround = true;
+                StartCoroutine(LookAroundThenLeave());
+            }
+        }
         else if (currentState == CustomerState.Leaving)
         {
             if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance)
@@ -221,11 +253,42 @@ public class CustomerAI : MonoBehaviour
                 FindTargetCatToBuy();
                 break;
                 
+            case CustomerState.Browsing:
+                GoBrowsing();
+                break;
+
             case CustomerState.Leaving:
                 agent.avoidancePriority = Random.Range(70, 90); // leaving customers give way to everyone else
                 if (exitDoor != null) agent.SetDestination(exitDoor.position);
                 break;
         }
+    }
+
+    private void GoBrowsing()
+    {
+        if (browseSpot == null)   // no BrowseSpot in the scene: just go home
+        {
+            ChangeState(CustomerState.Leaving);
+            return;
+        }
+
+        // A random step around the spot, so two visitors don't stand inside each other
+        Vector2 random = Random.insideUnitCircle * 0.6f;
+        Vector3 spot = browseSpot.position + new Vector3(random.x, 0f, random.y);
+        if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 2f, NavMesh.AllAreas)) spot = hit.position;
+        agent.SetDestination(spot);
+    }
+
+    private IEnumerator LookAroundThenLeave()
+    {
+        yield return new WaitForSeconds(lookSeconds);
+
+        SpeechBubble bubble = GetComponentInChildren<SpeechBubble>(true);
+        if (bubble != null && noCatLines.Length > 0)
+            bubble.Show(noCatLines[Random.Range(0, noCatLines.Length)]);   // one line at random
+
+        yield return new WaitForSeconds(afterLineSeconds);
+        ChangeState(CustomerState.Leaving);
     }
 
     private Quaternion queueFacing = Quaternion.identity;     // which way to face in the queue
@@ -254,8 +317,8 @@ public class CustomerAI : MonoBehaviour
     }
     else
     {
-        // Debug.Log($"[SOA {systemName}] No unreserved cats available. Taker leaving store.");
-        ChangeState(CustomerState.Leaving);
+        // Every cat is already claimed: look around and say so, instead of leaving silently
+        ChangeState(CustomerState.Browsing);
     }
 }
 

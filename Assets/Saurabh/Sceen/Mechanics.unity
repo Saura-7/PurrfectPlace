@@ -2199,6 +2199,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a810d6781fd916441b4bdab0da1de291, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DecorSlot
+--- !u!1 &234024249
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 234024250}
+  m_Layer: 0
+  m_Name: BrowseSpot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &234024250
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 234024249}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.2799997, y: 0, z: 5.49}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &241309287
 GameObject:
   m_ObjectHideFlags: 0
@@ -15540,6 +15571,18 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 736099951}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.data[3].kind
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.data[3].label
+      value: Visitor (no cats)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[1].weight
       value: 2
       objectReference: {fileID: 0}
@@ -15548,8 +15591,16 @@ PrefabInstance:
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.data[3].weight
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[2].emptyShopBonus
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.data[3].emptyShopBonus
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[0].weightPerCatShown
@@ -21854,3 +21905,4 @@ SceneRoots:
   - {fileID: 1369968069}
   - {fileID: 680534297}
   - {fileID: 1510264391}
+  - {fileID: 234024250}

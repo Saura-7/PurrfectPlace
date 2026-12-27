@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public class CustomerSpawner : MonoBehaviour
 {
     // Every kind of visitor the shop can get. Add new kinds here later (e.g. red-flag adopters).
-    public enum CustomerKind { Taker, Giver, Stray }
+    public enum CustomerKind { Taker, Giver, Stray, Visitor }
 
     // One row in the customer pool, edited in the Inspector
     [System.Serializable]
@@ -70,10 +70,11 @@ public class CustomerSpawner : MonoBehaviour
     // Used by the normal spawn loop and by the developer console ("customer giver").
     public bool SpawnCustomer(CustomerKind kind)
     {
-        if (CustomerQueueManager.Instance.IsQueueFull()) return false;
+        // Visitors never queue, so a full queue doesn't stop them
+        if (kind != CustomerKind.Visitor && CustomerQueueManager.Instance.IsQueueFull()) return false;
 
         // Turn the pool kind into the customer's type
-        CustomerAI.CustomerType type = kind == CustomerKind.Taker
+        CustomerAI.CustomerType type = kind == CustomerKind.Taker || kind == CustomerKind.Visitor
             ? CustomerAI.CustomerType.Taker
             : CustomerAI.CustomerType.Giver;   // a Stray finder is a Giver who asks for nothing
         bool isStray = kind == CustomerKind.Stray;
@@ -88,7 +89,8 @@ public class CustomerSpawner : MonoBehaviour
         // Spawn and initialize
         GameObject newCustomer = Instantiate(customerPrefab, spawnPoint.position, spawnPoint.rotation);
         CustomerAI ai = newCustomer.GetComponent<CustomerAI>();
-        ai.InitializeCustomer(type, isStray);
+        if (kind == CustomerKind.Visitor) ai.InitializeVisitor();
+        else ai.InitializeCustomer(type, isStray);
         return true;
     }
 
@@ -147,6 +149,7 @@ public class CustomerSpawner : MonoBehaviour
     {
         if (entry.needsCatToAdopt && catsShown == 0) return 0f;
         if (entry.needsFreeCage && noFreeCageNow) return 0f;   // early days, no cage free
+        if (entry.kind == CustomerKind.Visitor && catsShown > 0) return 0f;   // only when there's no cat to adopt
 
         // No third customer of the same kind in a row
         if (blockStreak && spawnedCount >= 2 && lastKind == secondLastKind && entry.kind == lastKind) return 0f;
