@@ -136,6 +136,11 @@ public class InteractionPromptUI : MonoBehaviour
         {
             // Use the button's own label as the verb: "Approve [Click]", "Decline [Click]".
             // The prompt then says exactly what the click will do, not just "Choose".
+            // No deal on the desk: the stamps do nothing, so don't offer them
+            if (button.GetComponent<DealStamp>() != null &&
+                (ReceptionDesk.Instance == null || !ReceptionDesk.Instance.HasOpenDeal))
+                return "";
+
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
 
             // The drawer front has no label of its own. It only does something during a payment.

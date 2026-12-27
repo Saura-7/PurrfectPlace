@@ -16,6 +16,13 @@ public class ReceptionDesk : MonoBehaviour
     [SerializeField] private DealScreen dealScreen;   // draws the deal on the monitor (header, big number, buttons)
     [SerializeField] private CashRegister register;
 
+    [Header("Customers present on their own (while you sit at the desk)")]
+    [SerializeField] private float presentDelay = 0.6f;   // short pause before the cat lands on the desk
+    private float presentTimer;
+
+    // True while a deal is on the desk, waiting for your stamp or money
+    public bool HasOpenDeal => currentInteractingCustomer != null && dealUIPanel.activeSelf;
+
     private void Start()     => register.Finished += CompleteDeal;
     private void OnDestroy() => register.Finished -= CompleteDeal;    
 
@@ -60,6 +67,28 @@ public class ReceptionDesk : MonoBehaviour
         {
             OnInteractPressed();
         }
+
+        PresentWaitingCustomer();
+    }
+
+    // Seated, nothing on the desk and someone waiting? Then their deal opens by itself.
+    private void PresentWaitingCustomer()
+    {
+        CustomerAI waiting = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
+
+        bool ready = DealMode.IsOpen && !HasOpenDeal && waiting != null && !waiting.IsSayingGoodbye;
+        if (!ready)
+        {
+            presentTimer = 0f;   // start the pause again next time
+            return;
+        }
+
+        // Time.deltaTime is 0 while paused, so nothing opens behind the pause menu
+        presentTimer += Time.deltaTime;
+        if (presentTimer < presentDelay) return;
+
+        presentTimer = 0f;
+        ProcessTransaction();
     }
 
     private void OnInteractPressed()
