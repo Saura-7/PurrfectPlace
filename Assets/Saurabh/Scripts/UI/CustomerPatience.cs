@@ -32,9 +32,40 @@ public class CustomerPatience : MonoBehaviour
     [SerializeField] private Color angryColor = new Color32(0xE8, 0x83, 0x6A, 0xFF);  // coral
     [SerializeField] private TipData patienceTip;   // shown the first time any patience bar appears
 
+    [Header("Reward for quick service (adopters only)")]
+    [SerializeField] private int happyTip = 2;    // bar still above half
+    [SerializeField] private int okayTip = 1;     // bar above the warning level
+
     private CustomerAI customer;
     private float patience = 1f;   // 1 = happy, 0 = fed up (they still wait)
     private bool warned;           // the warning toast only fires once
+
+    // False on the calm first days, when no bar is shown
+    public bool CountsToday => DayManager.Instance != null && DayManager.Instance.Day >= startDay;
+
+    // The GP this customer adds if the deal is finished right now
+    public int Tip
+    {
+        get
+        {
+            if (!CountsToday) return 0;
+            if (patience > 0.5f) return happyTip;
+            if (patience > warnBelow) return okayTip;
+            return 0;
+        }
+    }
+
+    // What they say on the way out ("" on days without patience)
+    public string MoodLine
+    {
+        get
+        {
+            if (!CountsToday) return "";
+            if (patience > 0.5f) return "\"That was quick, thank you!\"";
+            if (patience > warnBelow) return "\"Thanks, we'll be off.\"";
+            return "\"Finally... thank you.\"";
+        }
+    }
 
     private void Awake()
     {

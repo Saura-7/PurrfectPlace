@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Tip_Patience
   m_EditorClassIdentifier: Assembly-CSharp::TipData
   title: Customer mood
-  body: The bar shows how the customer at the desk is feeling. Teal is happy, coral
-    is fed up. They will still wait for you.
+  body: The bar shows the customer's mood. Serve adopters quickly for a small tip.
+    They will still wait for you.
   icon: {fileID: 0}

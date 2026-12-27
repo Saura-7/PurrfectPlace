@@ -259,7 +259,17 @@ public class ReceptionDesk : MonoBehaviour
             // A trusted shelter gets a donation on top of the adoption fee
             int donation = ReputationLevels.Donation;
 
-            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation - extra, systemName);
+            // Mood reward. TryGetComponent is false if this customer has no patience script.
+            int tip = 0;
+            string mood = "";
+            if (currentInteractingCustomer.TryGetComponent(out CustomerPatience patience))
+            {
+                tip = patience.Tip;
+                mood = patience.MoodLine;
+            }
+
+            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation + tip - extra, systemName);
+            if (tip > 0) CoreEconomySystem.Tally("Tips (GP)", tip);
             CoreEconomySystem.Tally($"Adopted · {CareRules.Name(CareRules.TierOf(care))}");
             CoreEconomySystem.Tally("Adoption fees (GP)", currentDealPrice);
             if (donation > 0) CoreEconomySystem.Tally("Donations (GP)", donation);
@@ -276,7 +286,10 @@ public class ReceptionDesk : MonoBehaviour
             string praise = tier == CareTier.Purrfect ? "A purrfect adoption! "
                           : tier == CareTier.WellCared ? "A happy adoption! "
                           : "";
-            MessageUI.Notify(praise + GoodbyeLine(personality, who), ToastKind.Heart);
+            string message = praise + GoodbyeLine(personality, who);
+            if (mood != "") message += $"\n{mood}";            // \n starts a new line
+            if (tip > 0) message += $"  +{tip} GP tip";
+            MessageUI.Notify(message, ToastKind.Heart);
         }
         else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
         {

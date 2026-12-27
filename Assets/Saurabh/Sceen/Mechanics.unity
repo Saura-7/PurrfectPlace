@@ -9650,6 +9650,7 @@ Transform:
   - {fileID: 661193517}
   - {fileID: 14264767}
   - {fileID: 867108307}
+  - {fileID: 1916799415}
   m_Father: {fileID: 213365620}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1710210565
@@ -10734,6 +10735,37 @@ Transform:
   m_Children:
   - {fileID: 34981142}
   m_Father: {fileID: 1929616130}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1916799414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1916799415}
+  m_Layer: 0
+  m_Name: MoneyPile
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1916799415
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1916799414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.14000034, y: -0.6500001, z: -7.12}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1697018841}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1918983334
 PrefabInstance:
@@ -21467,6 +21499,10 @@ MonoBehaviour:
   - {fileID: 1191261487}
   - {fileID: 1972805199}
   maxExtra: 20
+  moneyPile: {fileID: 1916799415}
+  flyTime: 0.25
+  flyHeight: 0.12
+  columnGap: 0.16
 --- !u!1 &8902729620363214518
 GameObject:
   m_ObjectHideFlags: 0
