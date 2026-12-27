@@ -17,6 +17,7 @@ public class CashRegister : MonoBehaviour
 
     [Header("Money that flies to the desk")]
     [SerializeField] private Transform moneyPile;        // empty object on the desk top
+    [SerializeField] private GameObject[] moneyPrefabs;  // in this order: 1, 5, 10, 50, 100
     [SerializeField] private float flyTime = 0.25f;
     [SerializeField] private float flyHeight = 0.12f;    // how high the arc goes
     [SerializeField] private float columnGap = 0.16f;    // space between the five piles
@@ -122,27 +123,17 @@ public class CashRegister : MonoBehaviour
         Changed?.Invoke();
     }
 
-    // Makes a grey-box note or coin and sends it from its slot to the desk
+    // Copies the note or coin prefab and sends it from its slot to the desk
     private void SpawnMoney(int value)
     {
-        if (moneyPile == null) return;   // not set up in the Inspector: skip the visuals
+        int column = Column(value);
 
-        // 1 and 5 are coins (flat cylinders), the rest are notes (flat boxes)
-        bool coin = value < 10;
-        GameObject piece = GameObject.CreatePrimitive(coin ? PrimitiveType.Cylinder : PrimitiveType.Cube);
+        // Not set up in the Inspector yet: skip the visuals instead of throwing an error
+        if (moneyPile == null || column >= moneyPrefabs.Length || moneyPrefabs[column] == null) return;
+
+        // Instantiate = make a copy of a prefab while the game is running
+        GameObject piece = Instantiate(moneyPrefabs[column]);
         piece.name = $"Money {value}";
-        piece.transform.localScale = coin ? new Vector3(0.045f, 0.003f, 0.045f)
-                                          : new Vector3(0.14f, 0.005f, 0.07f);
-
-        // Primitives come with a collider, which would block the crosshair
-        Collider col = piece.GetComponent<Collider>();
-        col.enabled = false;
-        Destroy(col);
-
-        // A property block tints this one object without creating a new material
-        MaterialPropertyBlock block = new MaterialPropertyBlock();
-        block.SetColor("_BaseColor", MoneyColor(value));
-        piece.GetComponent<Renderer>().SetPropertyBlock(block);
 
         // Each value gets its own column, and pieces of the same value stack upwards
         int sameValue = 0;
@@ -150,10 +141,10 @@ public class CashRegister : MonoBehaviour
             if (other.name == piece.name) sameValue++;
 
         Vector3 end = moneyPile.position
-                    + moneyPile.right * (Column(value) - 2) * columnGap
+                    + moneyPile.right * (column - 2) * columnGap
                     + Vector3.up * sameValue * 0.008f;
 
-        piece.transform.SetPositionAndRotation(SlotPosition(value), moneyPile.rotation);
+        piece.transform.SetPositionAndRotation(SlotPosition(value), moneyPile.rotation * piece.transform.rotation);
         pieces.Push(piece);
         StartCoroutine(Fly(piece.transform, piece.transform.position, end));
     }
@@ -188,18 +179,6 @@ public class CashRegister : MonoBehaviour
             case 10: return 2;
             case 50: return 3;
             default: return 4;   // 100
-        }
-    }
-
-    private static Color MoneyColor(int value)
-    {
-        switch (value)
-        {
-            case 1:  return new Color32(0xC9, 0x8A, 0x4B, 0xFF);   // copper
-            case 5:  return new Color32(0xD9, 0xD9, 0xDE, 0xFF);   // silver
-            case 10: return new Color32(0x8F, 0xD6, 0xB4, 0xFF);   // mint
-            case 50: return new Color32(0x8E, 0xC9, 0xE8, 0xFF);   // sky blue
-            default: return new Color32(0xF2, 0x9E, 0x4C, 0xFF);   // tangerine
         }
     }
 

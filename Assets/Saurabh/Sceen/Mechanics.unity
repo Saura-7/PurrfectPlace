@@ -21500,6 +21500,12 @@ MonoBehaviour:
   - {fileID: 1972805199}
   maxExtra: 20
   moneyPile: {fileID: 1916799415}
+  moneyPrefabs:
+  - {fileID: 5273381916038040, guid: 79bb1aba2a242ca41b078ae959ecc808, type: 3}
+  - {fileID: 8486416374152551089, guid: 43535383f60fbb246b79bf72d388e8c6, type: 3}
+  - {fileID: 8784269945451970174, guid: 4975edf99416dc446a3694e4a3637c69, type: 3}
+  - {fileID: 1781815172188769236, guid: 1cf4cc7a6771d4c48b913e59430f2dbb, type: 3}
+  - {fileID: 6894409976760223842, guid: 397b07485222d6246900571f749f1600, type: 3}
   flyTime: 0.25
   flyHeight: 0.12
   columnGap: 0.16

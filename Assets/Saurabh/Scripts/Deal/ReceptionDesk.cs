@@ -287,8 +287,11 @@ public class ReceptionDesk : MonoBehaviour
                           : tier == CareTier.WellCared ? "A happy adoption! "
                           : "";
             string message = praise + GoodbyeLine(personality, who);
-            if (mood != "") message += $"\n{mood}";            // \n starts a new line
             if (tip > 0) message += $"  +{tip} GP tip";
+            // The customer says their mood line themselves, in a bubble over their head
+            // "true" also searches switched-off children, and the bubble starts switched off
+            SpeechBubble bubble = currentInteractingCustomer.GetComponentInChildren<SpeechBubble>(true);
+            if (bubble != null) bubble.Show(mood);
             MessageUI.Notify(message, ToastKind.Heart);
         }
         else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
