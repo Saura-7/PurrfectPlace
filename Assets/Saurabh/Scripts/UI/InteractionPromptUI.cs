@@ -76,7 +76,7 @@ public class InteractionPromptUI : MonoBehaviour
         if (cat != null && cat.OnDesk && hit.distance <= deskDistance)
         {
             lookedAtCat = cat;
-            return $"Accept or Reject on the screen [{InputPrompts.Get(PromptAction.Click)}]";
+            return "Stamp Approve or Decline";
         }
         if (cat != null && hit.distance <= catDistance && !cat.IsHeldByCustomer)
         {
@@ -121,13 +121,28 @@ public class InteractionPromptUI : MonoBehaviour
             return $"Use computer [{InputPrompts.Get(PromptAction.Click)}]";
         }
 
-        // 2. Looking at an Accept / Reject button
+        // Standing up and looking at a stamp or the register: clicking takes the seat
+        if (!DealMode.IsOpen && hit.distance <= deskDistance && ReceptionDesk.IsDeskControl(hit.collider))
+        {
+            bool inPlace = DealMode.Instance != null && DealMode.Instance.PlayerInPlace();
+            return inPlace
+                ? $"Sit at desk [{InputPrompts.Get(PromptAction.Click)}]"
+                : "Stand behind the desk";
+        }
+
+        // 2. Looking at a button: stamps, money slots, the drawer
         WorldSpaceUIButton button = hit.collider.GetComponent<WorldSpaceUIButton>();
         if (hit.distance <= deskDistance && button != null)
         {
             // Use the button's own label as the verb: "Approve [Click]", "Decline [Click]".
             // The prompt then says exactly what the click will do, not just "Choose".
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+
+            // The drawer front has no label of its own. It only does something during a payment.
+            CashRegister register = button.GetComponentInParent<CashRegister>();
+            if (register != null && (label == null || label.text == ""))
+                return register.IsWaiting ? $"Close drawer [{InputPrompts.Get(PromptAction.Click)}]" : "";
+
             string verb = label != null && label.text != "" ? TitleCase(label.text) : "Choose";
             return $"{verb} [{InputPrompts.Get(PromptAction.Click)}]";
         }

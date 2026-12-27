@@ -19,15 +19,17 @@ public class RegisterScreen : MonoBehaviour
             return;                // stop here
         }
 
-        priceText.text = $"PRICE\n<size=180%>{register.Price}";
-        paidText.text  = $"PAID\n<size=180%>{register.Paid}";
+        // Only a Giver (or stray finder) hands over nothing, so Paid = 0 means the shop is paying
+        bool buying = register.Paid == 0;
 
-        // Only a Giver hands over nothing, so Paid = 0 tells us who this is
-        string label = register.Paid == 0 ? "GIVE" : "CHANGE";
+        priceText.text = $"PRICE\n<size=180%>{register.Price}";
+        paidText.text  = buying ? "BUYING\n<size=180%>CAT" : $"PAID\n<size=180%>{register.Paid}";
+
+        string label = buying ? "PAY" : "CHANGE";
 
         bool nothingOwed = register.ChangeDue == 0 && register.Giving == 0;
         string amount = nothingOwed ? "NONE" : $"{register.Giving} / {register.ChangeDue}";
 
-        giveText.text = $"CHANGE\n<size=180%>{amount}";
+        giveText.text = $"{label}\n<size=180%>{amount}";
     }
 }

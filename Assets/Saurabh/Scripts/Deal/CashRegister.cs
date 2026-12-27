@@ -26,7 +26,8 @@ public class CashRegister : MonoBehaviour
 
     private readonly Stack<int> added = new Stack<int>();
     private Coroutine slide;
-    private static bool hintShown;
+    private static bool changeHintShown;   // each tip is shown only once
+    private static bool payHintShown;
 
     private void Awake()
     {
@@ -54,9 +55,22 @@ public class CashRegister : MonoBehaviour
         Open();               // the drawer slides out by itself
         Changed?.Invoke();
 
-        if (!hintShown)
+        ShowHint();
+    }
+
+    // Tells a new player what to count. paid = 0 means the shop is the one paying.
+    private void ShowHint()
+    {
+        if (ChangeDue == 0) return;   // nothing to count, the screen says NONE
+
+        if (Paid == 0 && !payHintShown)
         {
-            hintShown = true;
+            payHintShown = true;
+            MessageUI.Notify("Count out their PRICE, then press Space. Right click undoes.", ToastKind.Info);
+        }
+        else if (Paid > 0 && !changeHintShown)
+        {
+            changeHintShown = true;
             MessageUI.Notify("Count out the CHANGE, then press Space. Right click undoes.", ToastKind.Info);
         }
     }

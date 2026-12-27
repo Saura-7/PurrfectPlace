@@ -111,7 +111,15 @@ public class ReceptionDesk : MonoBehaviour
                 return;
             }
 
-            // 1. A world-space button (Accept / Reject, the sign)
+            // A stamp or the register, clicked while standing up: sit down first.
+            // The click only takes the seat, so nothing gets stamped by accident.
+            if (!DealMode.IsOpen && IsDeskControl(hit.collider))
+            {
+                ProcessTransaction();
+                return;
+            }
+
+            // 1. A world-space button (stamps, money slots, the drawer, the sign)
             WorldSpaceUIButton uiButton = hit.collider.GetComponent<WorldSpaceUIButton>();
             if (uiButton != null)
             {
@@ -134,6 +142,12 @@ public class ReceptionDesk : MonoBehaviour
                 ProcessTransaction();
             }
         }
+    }
+
+    // True if this collider is one of the stamps, or any part of the cash register
+    public static bool IsDeskControl(Collider hit)
+    {
+        return hit.GetComponentInParent<DealStamp>() != null || hit.GetComponentInParent<CashRegister>() != null;
     }
 
     private void ProcessTransaction()
@@ -219,8 +233,8 @@ public class ReceptionDesk : MonoBehaviour
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
             int paid = PickPayment(currentDealPrice);
-            if (paid == currentDealPrice) CompleteDeal(0);   // exact money: nothing to count
-            else register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
+            // Exact money still opens the drawer: change due is 0, so the player just closes it
+            register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
             return;
         }
 
@@ -234,7 +248,9 @@ public class ReceptionDesk : MonoBehaviour
             return;
         }
 
-        CompleteDeal(0);   // a Giver or a stray: the shop pays the price itself, no register
+        // A Giver hands over nothing (paid = 0) and is owed the whole price.
+        // A free stray has a price of 0, so there is nothing to count.
+        register.BeginPayment(currentDealPrice, 0, currentDealPrice);
     }
 
     // What a Taker hands over: exact, or rounded up to the next 10, 50 or 100
@@ -301,9 +317,11 @@ public class ReceptionDesk : MonoBehaviour
 
             if (canAfford && emptyCage != null)
             {
-                if (currentDealPrice > 0)
+                // What actually left the drawer: the price, plus anything handed over by mistake
+                int paidOut = currentDealPrice + extra;
+                if (paidOut > 0)
                 {
-                    CoreEconomySystem.Instance.ModifyGP(-(currentDealPrice + extra), systemName);
+                    CoreEconomySystem.Instance.ModifyGP(-paidOut, systemName);
                     AudioManager.Play(Sfx.CoinsOut);
                 }
                 DayManager.RecordCatBought();

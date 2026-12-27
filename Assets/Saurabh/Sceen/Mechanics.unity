@@ -5193,7 +5193,7 @@ MonoBehaviour:
   dealCamera: {fileID: 6215724}
   dealPanTilt: {fileID: 6215723}
   playerLook: {fileID: 1136362209}
-  enterRadius: 1.8
+  enterRadius: 4
 --- !u!4 &661193517
 Transform:
   m_ObjectHideFlags: 0
@@ -15513,7 +15513,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[2].weight
-      value: 1.5
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: pool.Array.data[2].emptyShopBonus
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[0].weightPerCatShown
