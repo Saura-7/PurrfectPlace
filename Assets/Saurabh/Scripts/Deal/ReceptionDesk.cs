@@ -40,35 +40,6 @@ public class ReceptionDesk : MonoBehaviour
         Instance = this;
     }
 
-    // True while this customer's deal is up on the monitor (the player is serving them)
-    public bool IsServing(CustomerAI customer)
-    {
-        return customer != null && customer == currentInteractingCustomer && dealUIPanel.activeSelf;
-    }
-
-    [SerializeField] private float attendRange = 4f;   // metres from the desk that still count as "serving"
-
-    // Serving AND still standing at the desk. Opening a deal and walking away
-    // no longer freezes the customer's patience (that was a loophole).
-    public bool IsAttending(CustomerAI customer)
-    {
-        if (!IsServing(customer)) return false;
-
-        Camera cam = Camera.main;
-        if (cam == null || deskCatSpot == null) return true;   // can't measure: be kind to the player
-
-        return Vector3.Distance(cam.transform.position, deskCatSpot.position) <= attendRange;
-    }
-
-    // Called by CustomerPatience when the customer at the desk gives up and leaves.
-    // It works exactly like a missed deal: the cat goes home (or back to its cage), −3 reputation.
-    public void CustomerWalkedOut(CustomerAI customer)
-    {
-        if (customer != CustomerQueueManager.Instance.GetCurrentCustomerAtDesk()) return;
-        currentInteractingCustomer = customer;
-        HandleReject(true, walkedOut: true);
-    }
-
     private void OnEnable()
     {
         inputActions = new InputSystem_Actions();
@@ -394,13 +365,11 @@ public class ReceptionDesk : MonoBehaviour
     }
 
     // The shared rejection logic. forcedByGame is true when the game rejects the deal for the player.
-    // walkedOut is true when the customer ran out of patience (always also forcedByGame).
-    // "bool walkedOut = false" is an optional parameter: the old calls without it still work.
-    private void HandleReject(bool forcedByGame, bool walkedOut = false)
+    private void HandleReject(bool forcedByGame)
     {
         if (currentInteractingCustomer == null) return;
         register.Clear();        
-        CoreEconomySystem.Tally(walkedOut ? "Refused · walked out" : forcedByGame ? "Refused · couldn't" : "Refused · chose to");
+        CoreEconomySystem.Tally(forcedByGame ? "Refused · couldn't" : "Refused · chose to");
 
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
@@ -422,8 +391,7 @@ public class ReceptionDesk : MonoBehaviour
         if (forcedByGame)
         {
             DayManager.RecordMissed();      // counted as "missed" in the day summary
-            string why = walkedOut ? "A customer got tired of waiting" : "Deal missed";
-            MessageUI.Notify($"{why}: -{noDealRep} reputation", ToastKind.Bad);
+            MessageUI.Notify($"Deal missed: -{noDealRep} reputation", ToastKind.Bad);
         }
         else
         {
