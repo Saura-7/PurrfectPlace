@@ -5,9 +5,9 @@ public enum CareTier { Neglected, Average, WellCared, Purrfect }
 
 /// <summary>
 /// Every care number in the game lives here, so you can tune them in ONE Inspector.
-/// What care costs, what it adds to a cat's worth, where each tier starts, and the reputation each tier earns.
+/// What care costs, what it adds to a cat's worth, and where each tier starts.
 /// Other scripts only ask questions (CareRules.NextCost, CareRules.Value, CareRules.TierOf ...).
-/// Put this on the same manager object as CoreEconomySystem and ReputationLevels.
+/// Put this on the same manager object as CoreEconomySystem.
 /// </summary>
 public class CareRules : MonoBehaviour
 {
@@ -28,12 +28,6 @@ public class CareRules : MonoBehaviour
     [SerializeField] private int averageFrom = 4;
     [SerializeField] private int wellCaredFrom = 8;
     [SerializeField] private int purrfectFrom = 12;
-
-    [Header("Reputation for adopting out a cat of each tier")]
-    [SerializeField] private int neglectedRep = 0;
-    [SerializeField] private int averageRep = 3;
-    [SerializeField] private int wellCaredRep = 8;
-    [SerializeField] private int purrfectRep = 12;
 
     [Header("Tier colours on the cat tag and deal screen")]
     [SerializeField] private Color neglectedColor = new Color(0.75f, 0.75f, 0.75f);
@@ -105,18 +99,6 @@ public class CareRules : MonoBehaviour
         if (care >= I.wellCaredFrom) return CareTier.WellCared;
         if (care >= I.averageFrom) return CareTier.Average;
         return CareTier.Neglected;
-    }
-
-    // Reputation for adopting out a cat with this much care
-    public static int ReputationFor(int care)
-    {
-        switch (TierOf(care))
-        {
-            case CareTier.Purrfect: return I.purrfectRep;
-            case CareTier.WellCared: return I.wellCaredRep;
-            case CareTier.Average: return I.averageRep;
-            default: return I.neglectedRep;
-        }
     }
 
     // How much care the next tier needs (-1 when the cat is already Purrfect)

@@ -109,13 +109,23 @@ public class CustomerSpawner : MonoBehaviour
 
         List<AdopterData> ready = new List<AdopterData>();
         foreach (AdopterData card in adopterCards)
-            if (card != null && card.fromDay <= day) ready.Add(card);
+            if (card != null && card.fromDay <= day && card.fromHomes <= HappyHomes.Best) ready.Add(card);
 
         if (ready.Count > 1) ready.Remove(lastCard);   // not the same one again, if there is a choice
         if (ready.Count == 0) return null;
 
         lastCard = ready[Random.Range(0, ready.Count)];
         return lastCard;
+    }
+
+    // Names of the adopters unlocked when the best score rose from "before" to "after" ("" if none)
+    public string NewlyUnlocked(int before, int after)
+    {
+        List<string> names = new List<string>();
+        foreach (AdopterData card in adopterCards)
+            if (card != null && card.fromHomes > before && card.fromHomes <= after) names.Add(card.displayName);
+
+        return string.Join(", ", names);
     }
 
     // DayManager calls this. Returns false if no landlord prefab is set in the Inspector.

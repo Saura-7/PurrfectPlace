@@ -34,11 +34,7 @@ public class ReceptionDesk : MonoBehaviour
     private int currentGift;    // a surprise bonus that arrives tomorrow, if the match goes well
     [SerializeField, Range(0f, 1f)] private float giftBonus = 0.4f;   // 0.4 = the gift is an extra 40% of the price
 
-    [Header("Reputation from deals")]
-    // Care tiers and their adoption reputation moved to CareRules (one place for every care number)
-    [SerializeField] private int giverRescueRep = 3;         // reputation for taking in a Giver's cat
-    // [SerializeField] private int missedDealRep = 1;          // reputation LOST when the shop cannot complete a deal
-    [SerializeField] private int noDealRep = 3;              // reputation LOST for every "no", chosen or forced
+    // Care tiers moved to CareRules (one place for every care number)
     [SerializeField] private TipData rareCatTip;             // shown the first time a rare cat lands on the desk
     // One desk in the shop, so other scripts (like CustomerPatience) can reach it
     public static ReceptionDesk Instance { get; private set; }
@@ -194,8 +190,7 @@ public class ReceptionDesk : MonoBehaviour
                 bool givesGift = card != null && card.kind != AdopterKind.RedFlag;
                 currentGift = givesGift ? Mathf.RoundToInt(currentDealPrice * giftBonus) : 0;
 
-                int donation = ReputationLevels.Donation;
-                dealScreen.ShowAdoption(cat, currentDealPrice, donation, noDealRep, card);
+                dealScreen.ShowAdoption(cat, currentDealPrice, card);
             }
             else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
             {
@@ -207,14 +202,14 @@ public class ReceptionDesk : MonoBehaviour
                 {
                     // A stray finder asks for nothing
                     currentDealPrice = 0;
-                    dealScreen.ShowStray(cat, gp, freeCages, noDealRep);
+                    dealScreen.ShowStray(cat, gp, freeCages);
                 }
                 else
                 {
                     // What the cat is really worth, and what this Giver asks for it
                     int catValue = cat.CalculateFinalPrice();
                     currentDealPrice = Mathf.Max(10, Mathf.RoundToInt(catValue * currentInteractingCustomer.AskFactor));
-                    dealScreen.ShowPurchase(cat, currentDealPrice, catValue, gp, freeCages, noDealRep);
+                    dealScreen.ShowPurchase(cat, currentDealPrice, catValue, gp, freeCages);
                 }
             }
 
@@ -342,8 +337,6 @@ public class ReceptionDesk : MonoBehaviour
             return;
         }
 
-        int repGain = 0;   // how much reputation this deal earns (0 = none)
-
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
             // Read the cat's care BEFORE the Taker leaves with it
@@ -351,11 +344,7 @@ public class ReceptionDesk : MonoBehaviour
             int care = adoptedCat != null ? adoptedCat.feedingLevel + adoptedCat.cleanlinessLevel : 0;
             CatBehavior personality = adoptedCat != null ? adoptedCat.Behavior : CatBehavior.Playful;
             string who = adoptedCat != null ? adoptedCat.DisplayName : "The cat";   // a former resident uses its name
-            repGain = AdoptionReputation(care);
-            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card, currentGift);   // for tomorrow's news
-
-            // A trusted shelter gets a donation on top of the adoption fee
-            int donation = ReputationLevels.Donation;
+            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card, currentGift, DayManager.Instance != null ? DayManager.Instance.Day : 99);   // for tomorrow's news
 
             // Mood reward. TryGetComponent is false if this customer has no patience script.
             int tip = 0;
@@ -366,11 +355,10 @@ public class ReceptionDesk : MonoBehaviour
                 mood = patience.MoodLine;
             }
 
-            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation + tip - extra, systemName);
+            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + tip - extra, systemName);
             if (tip > 0) CoreEconomySystem.Tally("Tips (GP)", tip);
             CoreEconomySystem.Tally($"Adopted · {CareRules.Name(CareRules.TierOf(care))}");
             CoreEconomySystem.Tally("Adoption fees (GP)", currentDealPrice);
-            if (donation > 0) CoreEconomySystem.Tally("Donations (GP)", donation);
             AudioManager.Play(Sfx.CoinsIn);
             DayManager.RecordCatSold();
             currentInteractingCustomer.CompleteTakerTransactionAndLeave();
@@ -416,7 +404,6 @@ public class ReceptionDesk : MonoBehaviour
                 CageManager.Instance.OccupyCage(emptyCage, boughtCat);
                 if (currentInteractingCustomer.IsStray) StartCoroutine(OfferName(boughtCat));
 
-                repGain = giverRescueRep;   // you gave a cat a safe place
                 MessageUI.Notify(currentDealPrice > 0 ? $"Deal accepted: -{currentDealPrice} GP" : "Stray taken in!", ToastKind.Good);
             }
             else
@@ -426,9 +413,6 @@ public class ReceptionDesk : MonoBehaviour
                 return;
             }
         }
-
-        // No "+8 reputation" toast: the deal screen already showed it, and the HUD counts it
-        if (repGain > 0) CoreEconomySystem.Instance.ModifyReputation(repGain, systemName);
 
         TutorialNote.Complete(TutorialStep.Serve);
 
@@ -473,12 +457,6 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
-    // How much reputation an adoption earns, from how well the cat was cared for
-    private int AdoptionReputation(int care)
-    {
-        return CareRules.ReputationFor(care);
-    }
-
     // The Reject button on the deal monitor calls this. The player chose to say no.
     public void RejectDeal()
     {
@@ -507,18 +485,15 @@ public class ReceptionDesk : MonoBehaviour
             currentInteractingCustomer.RejectGiverOfferAndLeave();
         }
 
-        // A lost deal is a lost deal: every "no" costs reputation, chosen or forced
-        CoreEconomySystem.Instance.ModifyReputation(-noDealRep, systemName);
-
         if (forcedByGame)
         {
             DayManager.RecordMissed();      // counted as "missed" in the day summary
-            MessageUI.Notify($"Deal missed: -{noDealRep} reputation", ToastKind.Bad);
+            MessageUI.Notify("Deal missed", ToastKind.Bad);
         }
         else
         {
             DayManager.RecordDeclined();    // counted as "declined" in the day summary
-            MessageUI.Notify($"Deal declined: -{noDealRep} reputation", ToastKind.Bad);
+            MessageUI.Notify("Deal declined");   // saying no costs nothing
         }
     
         AudioManager.Play(Sfx.PoliteNo);

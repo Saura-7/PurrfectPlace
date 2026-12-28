@@ -81,7 +81,6 @@ public class DayManager : MonoBehaviour
     private float countTimer;        // counts down to the next customer recount
 
     private int dayStartGP;
-    private int dayStartReputation;
 
     private bool skipReceipt;     // true once the player clicks or presses a key during the receipt
     private int receiptStartFrame; // the key press that CLOSED the shop must not also skip the receipt
@@ -114,6 +113,7 @@ public class DayManager : MonoBehaviour
         }
 
         AdoptionLedger.Clear();   // a restart must not keep the last run's news
+        HappyHomes.Reset();       // ...or the last run's score
         BeginDay();
     }
 
@@ -210,7 +210,6 @@ public class DayManager : MonoBehaviour
         lastShownClock = -1;
 
         dayStartGP = CoreEconomySystem.Instance.GetGP(systemName);
-        dayStartReputation = CoreEconomySystem.Instance.GetReputation(systemName);
 
         catsSold = 0;
         catsBought = 0;
@@ -229,8 +228,7 @@ public class DayManager : MonoBehaviour
         UpdateTimerText();
 
         // How yesterday's adoptions went (the card waits until the fade-in is done)
-        string news = AdoptionLedger.TakeNews(out int gifts);
-        if (news != "") TipCard.ShowText("Morning news", news);
+        ShowMorningNews(out int gifts);
 
         // Paid AFTER dayStartGP was noted, so tonight's receipt counts it as money earned today
         if (gifts > 0)
@@ -250,6 +248,28 @@ public class DayManager : MonoBehaviour
         {
             OpenShop();
         }
+    }
+
+    // Yesterday's results: update the score, add any unlocks, and show it all on one card
+    private void ShowMorningNews(out int gifts)
+    {
+        string news = AdoptionLedger.TakeNews(out gifts, out int homes);
+        if (news == "") return;
+
+        int bestBefore = HappyHomes.Best;
+        HappyHomes.Add(homes);
+
+        if (homes != 0) news += $"\n\n<b>Happy Homes: {HappyHomes.Score}</b>  ({homes:+#;-#})";
+
+        // Did the new best score open the door to anyone?
+        CustomerSpawner spawner = FindFirstObjectByType<CustomerSpawner>();
+        if (spawner != null)
+        {
+            string unlocked = spawner.NewlyUnlocked(bestBefore, HappyHomes.Best);
+            if (unlocked != "") news += $"\n\n<color=#C4561C><b>Word is spreading! New adopter: {unlocked}</b></color>";
+        }
+
+        TipCard.ShowText("Morning news", news);
     }
 
     // PREP -> OPEN
@@ -446,10 +466,8 @@ public class DayManager : MonoBehaviour
         bool paidAtDesk = rentSettled && rentPaidOk;
         int gpNow = eco.GetGP(systemName) + (paidAtDesk ? rentDueToday : 0);
         int profit = gpNow - dayStartGP;
-        int reputationNow = eco.GetReputation(systemName);
-        int reputationChange = reputationNow - dayStartReputation;
 
-        int earned = eco.TodayIn("ReceptionDesk");      // adoption fees + donations
+        int earned = eco.TodayIn("ReceptionDesk");      // adoption fees + tips
         int care   = eco.TodayOut("CareSubsystem");     // feeding and cleaning
         int bought = eco.TodayOut("ReceptionDesk");     // cats bought from Givers
         int decor  = eco.TodayOut("DecorSlot");
@@ -465,7 +483,7 @@ public class DayManager : MonoBehaviour
 
         text += "\n" + Row("GP at the start of the day", dayStartGP.ToString());   yield return Show(text);
 
-        text += "\n" + Row("Adoptions & donations", Signed(earned), Green);   yield return Show(text);
+        text += "\n" + Row("Adoptions", Signed(earned), Green);   yield return Show(text);
         if (gifts > 0)  { text += "\n" + Row("Thank-you gifts", Signed(gifts), Green); yield return Show(text); }
         if (care > 0)   { text += "\n" + Row("Cat care", Signed(-care));      yield return Show(text); }
         if (bought > 0) { text += "\n" + Row("Cats bought", Signed(-bought)); yield return Show(text); }
@@ -528,7 +546,7 @@ public class DayManager : MonoBehaviour
         yield return Show(text);
 
         // --- The rest of the day, small ---
-        text += $"\n\n<size=85%>Reputation {reputationNow} ({reputationChange:+#;-#;0})\n" +
+        text += $"\n\n<size=85%>Happy Homes {HappyHomes.Score}\n" +
                 $"Sold {catsSold}   Bought {catsBought}   Declined {dealsDeclined}   Missed {dealsMissed}</size>";
 
         if (shopClosed)

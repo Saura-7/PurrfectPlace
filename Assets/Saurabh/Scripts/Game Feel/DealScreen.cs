@@ -103,20 +103,20 @@ public class DealScreen : MonoBehaviour
     // ==========================================
 
     /// <summary>A Taker wants to adopt one of your cats.</summary>
-    public void ShowAdoption(BaseCat cat, int fee, int donation, int declineRep, AdopterData card)
+    public void ShowAdoption(BaseCat cat, int fee, AdopterData card)
     {
         SetHeader("ADOPTION", "Customer wants this cat", adoptionColor);
         SetCustomer(card);
         SetCat(cat);
 
-        SetAmount("YOU GET", $"+{fee + donation} GP", gainColor);
+        SetAmount("YOU GET", $"+{fee} GP", gainColor);
         SetDetails("");
 
-        SetButtons("APPROVE", declineRep);
+        SetButtons("APPROVE");
     }
 
     /// <summary>A Giver wants to sell you a cat.</summary>
-    public void ShowPurchase(BaseCat cat, int price, int worth, int gp, int freeCages, int declineRep)
+    public void ShowPurchase(BaseCat cat, int price, int worth, int gp, int freeCages)
     {
         SetHeader("BUY A CAT", "Giver is selling", buyColor);
         SetCustomer(null);
@@ -126,18 +126,18 @@ public class DealScreen : MonoBehaviour
         // Show both numbers and let the player compare. We never say "good deal" or "bad deal".
         SetDetails($"Worth now: about {worth} GP\n{CanYouLine(gp, price, freeCages)}");
 
-        SetButtons("BUY", declineRep);
+        SetButtons("BUY");
     }
 
     /// <summary>Someone found a stray outside and gives it to you for free.</summary>
-    public void ShowStray(BaseCat cat, int gp, int freeCages, int declineRep)
+    public void ShowStray(BaseCat cat, int gp, int freeCages)
     {
         SetHeader("STRAY FOUND", "Found outside", strayColor);
         SetCustomer(null);
         SetCat(cat);
         SetAmount("YOU PAY", "Free", gainColor);
         SetDetails($"Arrives hungry and dirty\n{CanYouLine(gp, 0, freeCages)}");
-        SetButtons("TAKE IN", declineRep);
+        SetButtons("TAKE IN");
     }
 
     /// <summary>The landlord wants the rent. There is no cat, so those lines say something else.</summary>
@@ -151,7 +151,7 @@ public class DealScreen : MonoBehaviour
         careText.text = "Count it out from the register";
         SetAmount("YOU PAY", $"-{due} GP", costColor);
         SetDetails($"You have {gp} GP");
-        SetButtons("PAY", 0);
+        SetButtons("PAY");
     }
 
     // ==========================================
@@ -219,11 +219,11 @@ public class DealScreen : MonoBehaviour
         amountText.color = color;
     }
 
-    private void SetButtons(string acceptVerb, int declineRep)
+    private void SetButtons(string acceptVerb)
     {
         // The buttons are gone for now, so these labels may not exist. Skip them if so.
         if (acceptLabel != null) acceptLabel.text = acceptVerb;
-        if (declineNote != null) declineNote.text = declineRep > 0 ? $"-{declineRep} reputation" : "";
+        if (declineNote != null) declineNote.text = "";   // saying no costs nothing
     }
 
     // "You have 160 GP · 1 free cage", with any problem in coral, so the player sees it BEFORE pressing Buy

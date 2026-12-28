@@ -1,9 +1,9 @@
 using UnityEngine;
 using TMPro; // Required for TextMeshPro
-using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 /// <summary>
-/// Keeps the money corner of the HUD up to date: GP, reputation, and the "+30" change.
+/// Keeps the money corner of the HUD up to date: GP, Happy Homes, and the "+30" change.
 /// GP doesn't jump to its new value: it rolls there over a short time and bumps,
 /// so every sale and every cost FEELS like money moving (the "cha-ching" moment).
 /// </summary>
@@ -11,7 +11,8 @@ public class UIManager : MonoBehaviour
 {
     [Header("UI Elements")]
     public TextMeshProUGUI gpText;
-    public TextMeshProUGUI reputationText;
+    // FormerlySerializedAs: this used to be called reputationText, so Unity keeps your Inspector link
+    [FormerlySerializedAs("reputationText")] public TextMeshProUGUI homesText;
 
     [Header("Rolling GP counter")]
     [SerializeField] private float rollTime = 0.4f;               // seconds to count to the new value
@@ -19,11 +20,6 @@ public class UIManager : MonoBehaviour
     [SerializeField] private float changeShowTime = 1.2f;          // how long "+30" stays before fading
     [SerializeField] private Color gainColor = new Color32(0x3F, 0xA2, 0x8C, 0xFF);   // green
     [SerializeField] private Color lossColor = new Color32(0xE8, 0x5D, 0x4A, 0xFF);   // red
-
-    [Header("Reputation bar")]
-    [SerializeField] private Image repBarFill;              // Sliced image stretched across the bar: its right anchor = progress
-    [SerializeField] private TextMeshProUGUI repNextText;   // "Next: Trusted at 150 · +5 GP per adoption"
-    [SerializeField] private float repBarSpeed = 6f;        // how quickly the bar glides to its new length
 
     private readonly string systemName = "UIManager";
 
@@ -33,11 +29,6 @@ public class UIManager : MonoBehaviour
     private float rollFrom;        // the number shown when the current roll began
     private float rollProgress = 1f;   // 0 = roll just started, 1 = finished
 
-    // The reputation bar
-    private float repBarTarget;            // 0 to 1: progress through the current level
-    private float repBarShown;             // what the bar shows right now (glides toward the target)
-    private int lastRep = int.MinValue;    // int.MinValue = "not shown yet"
-
     // The "+30" label
     private int changeTotal;       // adds up changes that come quickly one after another
     private float changeTimer;     // seconds left before the label fades
@@ -45,8 +36,11 @@ public class UIManager : MonoBehaviour
     private void Start()
     {
         // 1. Subscribe to the Core Economy event
-        // Whenever ModifyGP or ModifyReputation is called, RefreshUI will run automatically.
+        // Whenever ModifyGP is called, RefreshUI will run automatically.
         CoreEconomySystem.Instance.OnEconomyUpdated += RefreshUI;
+
+        HappyHomes.Changed += RefreshHomes;
+        RefreshHomes();
 
         if (gpChangeText != null) gpChangeText.alpha = 0f;   // hidden until money changes
 
@@ -56,6 +50,7 @@ public class UIManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        HappyHomes.Changed -= RefreshHomes;   // static events must always be unsubscribed
         // CRITICAL: Always unsubscribe when this object is destroyed (e.g., changing scenes)
         // If the team forgets this, Unity will try to update a deleted UI element and throw NullReferenceExceptions.
         if (CoreEconomySystem.Instance != null)
@@ -68,11 +63,6 @@ public class UIManager : MonoBehaviour
     {
         // Use the strict getter method required by your SOA pattern
         int currentGP = CoreEconomySystem.Instance.GetGP(systemName);
-        int currentReputation = CoreEconomySystem.Instance.GetReputation(systemName);
-
-        reputationText.text = $"Rep {currentReputation} · {ReputationLevels.Name}";
-        UpdateReputationBar(currentReputation);
-
         if (!started)
         {
             // First refresh: just show the number, no animation
@@ -83,7 +73,7 @@ public class UIManager : MonoBehaviour
         }
 
         int delta = currentGP - targetGP;
-        if (delta == 0) return;   // only reputation changed
+        if (delta == 0) return;
 
         // Start a new roll from whatever number is on screen right now
         rollFrom = ShownGP();
@@ -105,14 +95,6 @@ public class UIManager : MonoBehaviour
             gpText.text = $"{ShownGP()} GP";
         }
 
-        // The reputation bar glides to its new length (real time, so it moves on the frozen receipt too)
-        if (repBarFill != null)
-        {
-            repBarShown = Mathf.Lerp(repBarShown, repBarTarget, 1f - Mathf.Exp(-repBarSpeed * dt));
-            Vector2 max = repBarFill.rectTransform.anchorMax;
-            repBarFill.rectTransform.anchorMax = new Vector2(repBarShown, max.y);
-        }
-
         if (gpChangeText != null && changeTimer > 0f)
         {
             changeTimer -= dt;
@@ -122,30 +104,12 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    // Works out how far through the current level the player is, and what the next level gives.
-    // This is the answer to "why should I care about reputation?", shown from the very first day.
-    private void UpdateReputationBar(int reputation)
+    private void RefreshHomes()
     {
-        int from = ReputationLevels.LevelStartsAt;
-        int to = ReputationLevels.NextLevelAt;
+        if (homesText == null) return;
 
-        if (to < 0)
-        {
-            // Top level: a full bar and what it's giving you
-            repBarTarget = 1f;
-            if (repNextText != null) repNextText.text = $"Top level · +{ReputationLevels.Donation} GP per adoption";
-        }
-        else
-        {
-            // e.g. 60 rep between 0 and 150 = 0.4 of the way
-            repBarTarget = Mathf.Clamp01((reputation - from) / (float)(to - from));
-            if (repNextText != null)
-                repNextText.text = $"Next: {ReputationLevels.NextName} at {to} · +{ReputationLevels.NextDonation} GP per adoption";
-        }
-
-        if (lastRep == int.MinValue) repBarShown = repBarTarget;            // first time: no animation
-        else if (reputation != lastRep) Juice.Punch(reputationText.transform, 0.1f);   // a bump when it changes
-        lastRep = reputation;
+        homesText.text = $"Happy Homes: {HappyHomes.Score}";
+        Juice.Punch(homesText.transform, 0.1f);   // a bump when it changes
     }
 
     // The number on screen right now, part-way between rollFrom and targetGP.

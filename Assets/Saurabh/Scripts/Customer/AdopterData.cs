@@ -16,6 +16,7 @@ public class AdopterData : ScriptableObject
     public string archetype;                // "Young family"
     public AdopterKind kind;
     [Min(1)] public int fromDay = 1;        // the first day they can appear
+    [Min(0)] public int fromHomes = 0;      // Happy Homes needed to unlock them (0 = open from the start)
 
     [Header("What they say")]
     [TextArea] public string[] openingLines;    // several lines, so they don't repeat themselves

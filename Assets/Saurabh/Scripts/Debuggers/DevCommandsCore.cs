@@ -48,13 +48,13 @@ public class DevCommandsCore : MonoBehaviour
         DevConsole.Add("ledger", "ledger · where today's GP came from and went, and who arrived", args =>
             CoreEconomySystem.Instance.LedgerText());
 
-        DevConsole.Add("rep", "rep <amount> · add reputation (negative removes, stops at 0)", args =>
+        DevConsole.Add("homes", "homes <amount> · add Happy Homes (negative removes, stops at 0)", args =>
         {
             if (!DevConsole.TryGetInt(args, 0, out int amount))
-                return DevConsole.Error("rep needs a number, e.g. rep 150");
+                return DevConsole.Error("homes needs a number, e.g. homes 3");
 
-            CoreEconomySystem.Instance.ModifyReputation(amount, Source);
-            return $"{amount:+#;-#;0} reputation (now {CoreEconomySystem.Instance.GetReputation(Source)})";
+            HappyHomes.Add(amount);
+            return $"Happy Homes now {HappyHomes.Score} (best {HappyHomes.Best})";
         });
     }
 
@@ -64,12 +64,12 @@ public class DevCommandsCore : MonoBehaviour
 
     private void AddDayCommands()
     {
-        DevConsole.Add("status", "status · day, phase, GP, reputation and cats", args =>
+        DevConsole.Add("status", "status · day, phase, GP, Happy Homes and cats", args =>
         {
             DayManager day = DayManager.Instance;
             string dayText = day != null ? $"Day {day.Day} · {day.Phase}" : "No DayManager";
             return $"{dayText} · {CoreEconomySystem.Instance.GetGP(Source)} GP · " +
-                   $"rep {CoreEconomySystem.Instance.GetReputation(Source)} · " +
+                   $"{HappyHomes.Score} homes · " +
                    $"{CageManager.Instance.CatCount}/{CageManager.Instance.allCages.Count} cats · speed {Time.timeScale}x";
         });
 

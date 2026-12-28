@@ -17,6 +17,7 @@ public static class AdoptionLedger
         public int gift;        // thank-you money, 0 unless the match went well
     }
 
+    private const int SafeDays = 2;   // no bad news on days 1 and 2, while the player is learning
     private const int MaxLines = 3;   // so the card never overflows
     private static readonly List<Entry> entries = new List<Entry>();
 
@@ -38,11 +39,12 @@ public static class AdoptionLedger
     public static void Clear() => entries.Clear();
 
     // The desk calls this when an adoption goes through
-    public static void Record(BaseCat cat, AdopterData card, int gift)
+    public static void Record(BaseCat cat, AdopterData card, int gift, int day)
     {
         if (cat == null || card == null) return;
 
         Outcome outcome = Judge(cat, card);
+        if (outcome == Outcome.Bad && day <= SafeDays) outcome = Outcome.Okay;
         string name = cat.DisplayName;
         string line;
 
@@ -105,11 +107,17 @@ public static class AdoptionLedger
     private static string Pick(string[] lines) => lines[Random.Range(0, lines.Length)];
 
     // Returns the morning's news ("" if there is none) and empties the list.
-    // "out" is a second answer: the total of all thank-you gifts.
-    public static string TakeNews(out int gifts)
+    // "out" hands back extra answers: all the thank-you gifts, and how the Happy Homes score changes.
+    public static string TakeNews(out int gifts, out int homes)
     {
         gifts = 0;
-        foreach (Entry e in entries) gifts += e.gift;   // every gift counts, even if its story doesn't fit
+        homes = 0;
+        foreach (Entry e in entries)    // every adoption counts, even if its story doesn't fit
+        {
+            gifts += e.gift;
+            if (e.outcome == Outcome.Good) homes++;
+            if (e.outcome == Outcome.Bad) homes--;
+        }
 
         List<string> lines = new List<string>();
 

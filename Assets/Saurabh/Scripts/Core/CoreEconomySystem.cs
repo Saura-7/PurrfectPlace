@@ -10,7 +10,6 @@ public class CoreEconomySystem : MonoBehaviour
 
     // 2. STATE VARIABLES (Strictly Private)
     [SerializeField] private int currentGP = 0;
-    [SerializeField] private int reputation = 0;
     // [SerializeField] private int currentDay = 1;
 
     // Event for the UI to listen to
@@ -113,17 +112,5 @@ public class CoreEconomySystem : MonoBehaviour
     {
         ledger.TryGetValue(line, out int value);   // value stays 0 if the line isn't there
         return value;
-    }
-
-    // --- REPUTATION ---
-    public int GetReputation(string subsystemName) => reputation;
-
-    public void ModifyReputation(int amount, string subsystemName)
-    {
-        reputation = Mathf.Max(0, reputation + amount);   // never drops below 0
-        string actionType = amount >= 0 ? "ADD" : "SUBTRACT";
-        SOALogger.LogAudit(subsystemName, actionType, amount, "Reputation", reputation);
-        
-        OnEconomyUpdated?.Invoke();
     }
 }
