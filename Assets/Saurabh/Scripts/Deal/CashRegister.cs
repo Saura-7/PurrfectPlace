@@ -16,11 +16,10 @@ public class CashRegister : MonoBehaviour
     [SerializeField] private int maxExtra = 20;          // overpay above this and the customer hands it back
 
     [Header("Money that flies to the desk")]
-    [SerializeField] private Transform moneyPile;        // empty object on the desk top
+    [SerializeField] private Transform[] pileSpots;      // one empty object per pile on the desk: 1, 5, 10, 50, 100
     [SerializeField] private GameObject[] moneyPrefabs;  // in this order: 1, 5, 10, 50, 100
     [SerializeField] private float flyTime = 0.25f;
     [SerializeField] private float flyHeight = 0.12f;    // how high the arc goes
-    [SerializeField] private float columnGap = 0.16f;    // space between the five piles
 
     public bool IsOpen { get; private set; }
     public bool IsWaiting { get; private set; }          // a payment needs settling
@@ -140,22 +139,28 @@ public class CashRegister : MonoBehaviour
         int column = Column(value);
 
         // Not set up in the Inspector yet: skip the visuals instead of throwing an error
-        if (moneyPile == null || column >= moneyPrefabs.Length || moneyPrefabs[column] == null) return;
+        if (column >= moneyPrefabs.Length || moneyPrefabs[column] == null) return;
+        if (column >= pileSpots.Length || pileSpots[column] == null) return;
 
         // Instantiate = make a copy of a prefab while the game is running
         GameObject piece = Instantiate(moneyPrefabs[column]);
         piece.name = $"Money {value}";
 
-        // Each value gets its own column, and pieces of the same value stack upwards
+        // Each value has its own pile, and pieces of the same value stack upwards
         int sameValue = 0;
         foreach (GameObject other in pieces)
             if (other.name == piece.name) sameValue++;
 
-        Vector3 end = moneyPile.position
-                    + moneyPile.right * (column - 2) * columnGap
-                    + Vector3.up * sameValue * 0.008f;
+        Transform spot = pileSpots[column];
+        piece.transform.rotation = spot.rotation * piece.transform.rotation;   // turn the spot to turn its pile
 
-        piece.transform.SetPositionAndRotation(SlotPosition(value), moneyPile.rotation * piece.transform.rotation);
+        // Measure how thick this note or coin really is, so bigger ones don't sink into each other
+        float thickness = piece.GetComponentInChildren<Renderer>().bounds.size.y;
+
+        // The pivot is in the middle of the piece, hence the extra half: the first one rests ON the desk
+        Vector3 end = spot.position + Vector3.up * thickness * (sameValue + 0.5f);
+
+        piece.transform.position = SlotPosition(value);   // it starts at its slot in the drawer
         pieces.Push(piece);
         StartCoroutine(Fly(piece.transform, piece.transform.position, end));
     }
