@@ -21,6 +21,10 @@ public class CustomerSpawner : MonoBehaviour
         public bool needsFreeCage;               // early days: only comes if the shop has a free cage
     }
 
+    [Header("Adopter cards (drag the Adopter_ files here)")]
+    [SerializeField] private AdopterData[] adopterCards;
+    private AdopterData lastCard;   // so the same person doesn't come twice in a row
+
     public GameObject customerPrefab;
     public Transform spawnPoint;
     [SerializeField] private GameObject landlordPrefab;   // only used at closing time on rent days
@@ -92,7 +96,26 @@ public class CustomerSpawner : MonoBehaviour
         CustomerAI ai = newCustomer.GetComponent<CustomerAI>();
         if (kind == CustomerKind.Visitor) ai.InitializeVisitor();
         else ai.InitializeCustomer(type, isStray);
+
+        // Only adopters get a customer card
+        if (kind == CustomerKind.Taker) ai.SetCard(PickCard());
         return true;
+    }
+
+    // Picks a random card whose first day has arrived. Returns null if there is none.
+    private AdopterData PickCard()
+    {
+        int day = DayManager.Instance != null ? DayManager.Instance.Day : 1;
+
+        List<AdopterData> ready = new List<AdopterData>();
+        foreach (AdopterData card in adopterCards)
+            if (card != null && card.fromDay <= day) ready.Add(card);
+
+        if (ready.Count > 1) ready.Remove(lastCard);   // not the same one again, if there is a choice
+        if (ready.Count == 0) return null;
+
+        lastCard = ready[Random.Range(0, ready.Count)];
+        return lastCard;
     }
 
     // DayManager calls this. Returns false if no landlord prefab is set in the Inspector.

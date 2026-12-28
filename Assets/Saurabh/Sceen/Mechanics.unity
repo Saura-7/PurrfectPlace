@@ -15908,6 +15908,10 @@ PrefabInstance:
       value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: adopterCards.Array.size
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[3].kind
       value: 3
       objectReference: {fileID: 0}
@@ -15927,6 +15931,22 @@ PrefabInstance:
       propertyPath: pool.Array.data[3].weight
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: 'adopterCards.Array.data[0]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 7d1673bb8b925224cadba6422e56170f, type: 2}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: 'adopterCards.Array.data[1]'
+      value: 
+      objectReference: {fileID: 11400000, guid: ae3c07b3ebe28224ebcaca4ffa87f33d, type: 2}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: 'adopterCards.Array.data[2]'
+      value: 
+      objectReference: {fileID: 11400000, guid: cf268b7a090e7db449413d2e09acd876, type: 2}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: 'adopterCards.Array.data[3]'
+      value: 
+      objectReference: {fileID: 11400000, guid: bf7fb4bb66ae05c43a35f63e3157a7f3, type: 2}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[2].emptyShopBonus
       value: 2

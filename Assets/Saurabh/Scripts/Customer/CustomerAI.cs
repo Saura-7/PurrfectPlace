@@ -46,6 +46,10 @@ public class CustomerAI : MonoBehaviour
 
     public Transform HomeCage => targetCage;
 
+    // The adopter's customer card (stays null for Givers, visitors and the landlord)
+    public AdopterData Card { get; private set; }
+    private string openingLine;   // chosen once, so they repeat the same line if the deal reopens
+
     [Header("Visitors (when there is no cat to adopt)")]
     [SerializeField] private float lookSeconds = 1.5f;    // looks around before speaking
     [SerializeField] private float afterLineSeconds = 2.5f;   // stays while the bubble is read
@@ -142,6 +146,14 @@ public class CustomerAI : MonoBehaviour
     {
         myType = CustomerType.Landlord;
         CustomerQueueManager.Instance.JoinQueue(this);
+    }
+
+    // The spawner hands each adopter a card
+    public void SetCard(AdopterData card)
+    {
+        Card = card;
+        if (card != null && card.openingLines.Length > 0)
+            openingLine = card.openingLines[Random.Range(0, card.openingLines.Length)];
     }
 
     // Shows a line in the bubble over this character's head
@@ -395,6 +407,7 @@ public class CustomerAI : MonoBehaviour
         if (heldCat == null || spot == null) return;
         PlaceCat(spot, true);   // feet on the desk
         heldCat.OnDesk = true;
+        Say(openingLine);   // does nothing if there is no line
     }
 
     // The customer picks the cat back up (adopted, or a Giver who was turned down)
