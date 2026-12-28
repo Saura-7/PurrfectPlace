@@ -99,6 +99,9 @@ public class DealMode : MonoBehaviour
         if (!IsOpen) return;
         if (Time.frameCount <= openedOnFrame) return;   // ignore the key press that opened the mode
 
+        // Typing a name: W, A, S, D and Esc belong to the name panel, not to the desk
+        if (RareCatPanel.BlocksPause) { moveArmed = false; return; }
+
         bool dealOpen = ReceptionDesk.Instance != null && ReceptionDesk.Instance.dealUIPanel.activeSelf;
 
         // Esc: leave, and cancel the deal if one is open

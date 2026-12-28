@@ -406,6 +406,7 @@ public class ReceptionDesk : MonoBehaviour
                 if (currentDealPrice > 0) CoreEconomySystem.Tally("Paid to Givers (GP)", currentDealPrice);
                 BaseCat boughtCat = currentInteractingCustomer.AcceptGiverOfferAndLeave();
                 CageManager.Instance.OccupyCage(emptyCage, boughtCat);
+                if (currentInteractingCustomer.IsStray) StartCoroutine(OfferName(boughtCat));
 
                 repGain = giverRescueRep;   // you gave a cat a safe place
                 MessageUI.Notify(currentDealPrice > 0 ? $"Deal accepted: -{currentDealPrice} GP" : "Stray taken in!", ToastKind.Good);
@@ -433,6 +434,13 @@ public class ReceptionDesk : MonoBehaviour
             CustomerQueueManager.Instance.AdvanceQueue();
 
         currentInteractingCustomer = null;
+    }
+
+    // A stray has no name yet. Wait a moment so the player sees it arrive, then offer one.
+    private System.Collections.IEnumerator OfferName(BaseCat cat)
+    {
+        yield return new WaitForSeconds(0.6f);
+        if (cat != null) RareCatPanel.Open(cat);
     }
 
     // Waits until the adopter has finished saying goodbye, then lets the next customer step up

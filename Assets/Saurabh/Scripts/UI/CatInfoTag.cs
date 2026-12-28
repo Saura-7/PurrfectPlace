@@ -87,10 +87,12 @@ public class CatInfoTag : MonoBehaviour
         DrawChips(cat);
     }
 
-    // A named cat shows its name, any other cat shows its personality
+    // A named cat shows its name with the personality under it, an unnamed cat shows just the personality
     private static string TitleText(BaseCat cat)
     {
-        string name = string.IsNullOrEmpty(cat.CatName) ? cat.Behavior.ToString() : cat.CatName;
+        string name = string.IsNullOrEmpty(cat.CatName)
+            ? cat.Behavior.ToString()
+            : $"{cat.CatName}\n<size=65%>{cat.Behavior}</size>";
 
         string badge = "";
         if (cat.IsResident) badge = "RARE · Resident";

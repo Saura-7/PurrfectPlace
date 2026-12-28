@@ -23,6 +23,8 @@ public class StarterCats : MonoBehaviour
             // 2. Make a random cat at the enclosure's position
             BaseCat cat = CatFactory.Instance.GenerateRandomCat(cage.position);
 
+            cat.CatName = NameList.Pick();   // your own cats already have names
+
             // 3. Set its care levels AFTER it is made, because InitializeCat resets them to 0
             cat.feedingLevel = startFeeding;
             cat.cleanlinessLevel = startCleanliness;

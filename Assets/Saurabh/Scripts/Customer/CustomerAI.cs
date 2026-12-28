@@ -102,11 +102,15 @@ public class CustomerAI : MonoBehaviour
             heldCat = CatFactory.Instance.GenerateGiverCat(handHoldPoint);
             heldCat.MoveToHands(handHoldPoint, basketFloor);   // feet on the basket floor
 
-            // A stray was living outside, so it arrives hungry and dirty
+            // A stray was living outside, so it arrives hungry, dirty and without a name
             if (IsStray)
             {
                 heldCat.feedingLevel = 0;
                 heldCat.cleanlinessLevel = 0;
+            }
+            else
+            {
+                heldCat.CatName = NameList.Pick();   // a Giver's cat already has a name
             }
             // Debug.Log($"[SOA {systemName}] Giver initialized with cat '{heldCat.name}'. Joining queue.");
             CustomerQueueManager.Instance.JoinQueue(this);

@@ -174,7 +174,7 @@ public class CareSubsystem : MonoBehaviour
         }
     }
 
-    // F on a rare cat (on hold or a resident): open the keep / adopt panel
+    // F on a cat: name or rename it. A rare cat on hold, or a resident, also gets keep / adopt.
     private void TryOpenCatOptions()
     {
         if (Camera.main == null) return;
@@ -183,8 +183,7 @@ public class CareSubsystem : MonoBehaviour
         if (!Physics.Raycast(ray, out RaycastHit hit, maxInteractionDistance)) return;
 
         BaseCat cat = hit.collider.GetComponent<BaseCat>();
-        if (cat == null || cat.IsHeldByCustomer || !cat.IsRare) return;
-        if (!cat.OnHold && !cat.IsResident) return;   // already up for adoption: nothing to decide
+        if (cat == null || cat.IsHeldByCustomer) return;
 
         RareCatPanel.Open(cat);
     }

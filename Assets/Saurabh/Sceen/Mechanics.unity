@@ -15921,7 +15921,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[2].weight
-      value: 0.5
+      value: 0.25
       objectReference: {fileID: 0}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.data[3].weight

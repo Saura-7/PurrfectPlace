@@ -86,9 +86,11 @@ public class InteractionPromptUI : MonoBehaviour
             string prompt = CareText(cat, true) + Gap + CareText(cat, false) + Gap +
                             $"{Key(PromptAction.Pet)} Pet";
 
-            // A rare cat on hold, or a resident, has one more choice
+            // A rare cat on hold, or a resident, has a choice to make. A nameless cat can be named.
             if (cat.IsRare && (cat.OnHold || cat.IsResident))
                 prompt += Gap + $"{Key(PromptAction.CatOptions)} Options";
+            else if (string.IsNullOrEmpty(cat.CatName))
+                prompt += Gap + $"{Key(PromptAction.CatOptions)} Name";
 
             // Only cats sitting in a cage can be carried (residents can't yet)
             if (CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null)

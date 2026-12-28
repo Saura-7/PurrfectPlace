@@ -83,7 +83,7 @@ public class BaseCat : MonoBehaviour
     public bool IsRare { get; set; }     // a special cat: worth more, looks different
     public bool OnHold { get; set; }     // rare cats arrive on hold: Takers skip them until YOU decide
     public bool IsResident { get; set; } // kept by the player: lives on a resident spot, needs no care
-    public string CatName { get; set; } = "";   // only residents get named (empty = no name)
+    public string CatName { get; set; } = "";   // empty = not named yet (strays arrive like this)
 
     // "Biscuit" for a named cat, otherwise e.g. "The lazy one"
     public string DisplayName
