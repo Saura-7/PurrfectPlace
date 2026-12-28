@@ -6,7 +6,7 @@ public class CustomerAI : MonoBehaviour
 {
     private readonly string systemName = "CustomerAI";
 
-    public enum CustomerType { Taker, Giver }
+    public enum CustomerType { Taker, Giver, Landlord }
     public enum CustomerState { Entering, LookingForCat, WalkingToRegister, WaitingAtRegister, Leaving, Browsing }
 
     public CustomerType myType;
@@ -55,6 +55,16 @@ public class CustomerAI : MonoBehaviour
         "I'll come back later.",
         "Oh, none free right now.",
     };
+
+    [Header("Landlord lines ({0} becomes the rent)")]
+    [SerializeField] private string rentLine = "Rent day. That's {0} GP, please.";
+    [SerializeField] private string paidLine = "All there. See you tomorrow.";
+    [SerializeField] private string shortLine = "Short today? It'll cost more tomorrow.";
+    [SerializeField] private string finalLine = "I can't wait any longer. I'm sorry.";
+
+    public string PaidLine => paidLine;
+    public string ShortLine => shortLine;
+    public string FinalLine => finalLine;
 
     private Transform browseSpot;   // where visitors stand and look around
     private bool lookingAround;     // makes sure the look-around starts only once
@@ -121,6 +131,25 @@ public class CustomerAI : MonoBehaviour
         myType = CustomerType.Taker;
         ChangeState(CustomerState.Browsing);
     }
+
+    // The spawner calls this at closing time on rent days.
+    // The landlord has no cat: he just walks to the desk and waits.
+    public void InitializeLandlord()
+    {
+        myType = CustomerType.Landlord;
+        CustomerQueueManager.Instance.JoinQueue(this);
+    }
+
+    // Shows a line in the bubble over this character's head
+    public void Say(string line)
+    {
+        // "true" also searches switched-off children, and the bubble starts switched off
+        SpeechBubble bubble = GetComponentInChildren<SpeechBubble>(true);
+        if (bubble != null) bubble.Show(line);
+    }
+
+    // string.Format puts the number where {0} is written
+    public void SayRent(int due) => Say(string.Format(rentLine, due));
 
     // Listen for "an item was picked up or put down". Always unsubscribe again, or a destroyed customer keeps being called.
     private void OnEnable()

@@ -128,6 +128,17 @@ public class DealScreen : MonoBehaviour
         SetButtons("TAKE IN", declineRep);
     }
 
+    /// <summary>The landlord wants the rent. There is no cat, so those lines say something else.</summary>
+    public void ShowRent(int due, int gp)
+    {
+        SetHeader("RENT", "Landlord is here", strayColor);
+        traitsText.text = "Shop rent";
+        careText.text = "Count it out from the register";
+        SetAmount("YOU PAY", $"-{due} GP", costColor);
+        detailText.text = $"You have {gp} GP";
+        SetButtons("PAY", 0);
+    }
+
     // ==========================================
     // SHARED PIECES
     // ==========================================

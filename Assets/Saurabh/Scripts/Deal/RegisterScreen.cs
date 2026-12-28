@@ -23,7 +23,9 @@ public class RegisterScreen : MonoBehaviour
         bool buying = register.Paid == 0;
 
         priceText.text = $"PRICE\n<size=180%>{register.Price}";
-        paidText.text  = buying ? "BUYING\n<size=180%>CAT" : $"PAID\n<size=180%>{register.Paid}";
+
+        if (register.ForRent) paidText.text = "PAYING\n<size=180%>RENT";
+        else paidText.text = buying ? "BUYING\n<size=180%>CAT" : $"PAID\n<size=180%>{register.Paid}";
 
         string label = buying ? "PAY" : "CHANGE";
 

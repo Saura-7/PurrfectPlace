@@ -166,6 +166,14 @@ public class ReceptionDesk : MonoBehaviour
             if (DealMode.Instance != null) DealMode.Instance.Enter();
             return;
         }
+
+        // The landlord has no cat, so his "deal" is handled on its own
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+        {
+            PresentRent();
+            return;
+        }
+
         bool panelWasOpen = dealUIPanel.activeSelf;   // clicking again shouldn't replay the animation
 
         if (currentInteractingCustomer != null && currentInteractingCustomer.heldCat != null)
@@ -225,6 +233,47 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
+    // The landlord at the desk: ask for the rent and open the register
+    private void PresentRent()
+    {
+        CustomerAI landlord = currentInteractingCustomer;
+        if (DealMode.Instance != null) DealMode.Instance.Enter();
+        if (register.IsWaiting) return;   // already counting: don't empty the pile
+
+        int due = DayManager.Instance.RentDueToday;
+        int gp = CoreEconomySystem.Instance.GetGP(systemName);
+
+        // Not enough money: nothing to count. He says so and leaves.
+        if (gp < due)
+        {
+            bool shopCloses = DayManager.Instance.SettleRentNow();
+            landlord.Say(shopCloses ? landlord.FinalLine : landlord.ShortLine);
+            MessageUI.Notify($"Rent not paid: you have {gp} of {due} GP", ToastKind.Bad);
+            AudioManager.Play(Sfx.PoliteNo);
+            SendLandlordHome();
+            return;
+        }
+
+        currentDealPrice = due;
+        dealUIPanel.SetActive(true);
+        dealScreen.ShowRent(due, gp);
+        Juice.PopIn(dealUIPanel.transform, 0.25f);
+        landlord.SayRent(due);
+
+        // Same as paying a Giver: nothing handed to us, the whole amount is owed
+        register.BeginPayment(due, 0, due, true);
+    }
+
+    // Closes the rent screen and sends him out of the door
+    private void SendLandlordHome()
+    {
+        CustomerAI landlord = currentInteractingCustomer;
+        currentInteractingCustomer = null;
+        dealUIPanel.SetActive(false);
+        CustomerQueueManager.Instance.AdvanceQueue();
+        landlord.ChangeState(CustomerAI.CustomerState.Leaving);
+    }
+
     // The green stamp calls this. It decides whether the deal can happen and who pays what.
     public void AcceptDeal()
     {
@@ -273,6 +322,18 @@ public class ReceptionDesk : MonoBehaviour
     private void CompleteDeal(int extra)
     {
         if (currentInteractingCustomer == null) return;
+
+        // Rent counted out: take it and send him home
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+        {
+            DayManager.Instance.SettleRentNow();
+            if (extra > 0) CoreEconomySystem.Instance.ModifyGP(-extra, "Register");   // overpaid by mistake
+            AudioManager.Play(Sfx.CoinsOut);
+            MessageUI.Notify($"Rent paid: {currentDealPrice} GP", ToastKind.Good);
+            currentInteractingCustomer.Say(currentInteractingCustomer.PaidLine);
+            SendLandlordHome();
+            return;
+        }
 
         int repGain = 0;   // how much reputation this deal earns (0 = none)
 

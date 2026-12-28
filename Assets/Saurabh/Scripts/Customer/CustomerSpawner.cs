@@ -23,6 +23,7 @@ public class CustomerSpawner : MonoBehaviour
 
     public GameObject customerPrefab;
     public Transform spawnPoint;
+    [SerializeField] private GameObject landlordPrefab;   // only used at closing time on rent days
     private bool firstSpawnOfDay;
     private bool noFreeCageNow;                      // set before each pick: true if every cage is taken (early days)
     private bool blockStreak;                        // true while the "no three in a row" rule is on
@@ -91,6 +92,16 @@ public class CustomerSpawner : MonoBehaviour
         CustomerAI ai = newCustomer.GetComponent<CustomerAI>();
         if (kind == CustomerKind.Visitor) ai.InitializeVisitor();
         else ai.InitializeCustomer(type, isStray);
+        return true;
+    }
+
+    // DayManager calls this. Returns false if no landlord prefab is set in the Inspector.
+    public bool SpawnLandlord()
+    {
+        if (landlordPrefab == null) return false;
+
+        GameObject landlord = Instantiate(landlordPrefab, spawnPoint.position, spawnPoint.rotation);
+        landlord.GetComponent<CustomerAI>().InitializeLandlord();
         return true;
     }
 

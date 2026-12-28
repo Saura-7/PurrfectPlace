@@ -28,6 +28,7 @@ public class CashRegister : MonoBehaviour
     public int Paid { get; private set; }
     public int ChangeDue { get; private set; }
     public int Giving { get; private set; }
+    public bool ForRent { get; private set; }            // this payment is the rent
     public event Action<int> Finished;                   // sends how much EXTRA was given
     public event Action Changed;                         // the screen listens to this
 
@@ -36,6 +37,7 @@ public class CashRegister : MonoBehaviour
     private Coroutine slide;
     private static bool changeHintShown;   // each tip is shown only once
     private static bool payHintShown;
+    private static bool rentHintShown;
 
     private void Awake()
     {
@@ -52,8 +54,10 @@ public class CashRegister : MonoBehaviour
     }
 
     // The deal calls this after the green stamp
-    public void BeginPayment(int price, int paid, int changeDue)
+    // forRent is optional (false unless we say so), so the other calls stay as they are
+    public void BeginPayment(int price, int paid, int changeDue, bool forRent = false)
     {
+        ForRent = forRent;
         Price = price;
         Paid = paid;
         ChangeDue = changeDue;
@@ -72,7 +76,13 @@ public class CashRegister : MonoBehaviour
     {
         if (ChangeDue == 0) return;   // nothing to count, the screen says NONE
 
-        if (Paid == 0 && !payHintShown)
+        if (ForRent)
+        {
+            if (rentHintShown) return;
+            rentHintShown = true;
+            MessageUI.Notify("Count out the RENT, then press Space. Right click undoes.", ToastKind.Info);
+        }
+        else if (Paid == 0 && !payHintShown)
         {
             payHintShown = true;
             MessageUI.Notify("Count out their PRICE, then press Space. Right click undoes.", ToastKind.Info);
@@ -115,6 +125,7 @@ public class CashRegister : MonoBehaviour
         if (IsOpen) AudioManager.Play(Sfx.DrawerSlide);   // only if it really has to shut
         IsOpen = false;
         IsWaiting = false;
+        ForRent = false;
         Price = Paid = ChangeDue = Giving = 0;
         added.Clear();
         ClearPile();

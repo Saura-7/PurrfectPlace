@@ -15572,6 +15572,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 736099951}
     - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
+      propertyPath: landlordPrefab
+      value: 
+      objectReference: {fileID: 5318555209367129198, guid: fd27a89af83ed4249942b1534b809605, type: 3}
+    - target: {fileID: 6579860235809485930, guid: 92355d0d415866943a5a0a409782670b, type: 3}
       propertyPath: pool.Array.size
       value: 4
       objectReference: {fileID: 0}

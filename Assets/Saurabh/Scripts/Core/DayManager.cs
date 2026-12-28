@@ -63,6 +63,20 @@ public class DayManager : MonoBehaviour
     private int lastShownClock = -1;   // the clock time we last drew (in game minutes), so we only redraw when it changes
     private bool rentWarned;
 
+    // Today's rent (all reset every morning)
+    private bool rentSettled;     // the rent has been dealt with, paid or missed
+    private bool rentPaidOk;      // true if it was actually paid
+    private bool rentShutsShop;   // true if this miss was one too many
+    private int rentDueToday;     // what was asked
+    private bool landlordSent;
+    private float landlordDelay;  // short pause after the last customer leaves
+    private const float LandlordPause = 1.5f;
+
+    // Rent day, and nobody has dealt with it yet
+    public bool RentPending => RentSystem.Instance != null && RentSystem.Instance.IsRentDay(day) && !rentSettled;
+    public int RentDueToday => RentSystem.Instance != null ? RentSystem.Instance.RentDue(day) : 0;
+    private bool LandlordStillComing => RentPending && !landlordSent;
+
     private float lastCallElapsed;   // seconds since closing time began
     private float countTimer;        // counts down to the next customer recount
 
@@ -164,6 +178,7 @@ public class DayManager : MonoBehaviour
                 return $"Open the shop [{key}]";
 
             case DayPhase.LastCall:
+                if (CustomersInside == 0 && LandlordStillComing) return "Wait for the landlord";
                 if (CustomersInside == 0) return $"Close the shop [{key}]";
                 if (LastCallExpired) return $"Close anyway [{key}]";
                 return "Customers are still inside";
@@ -184,6 +199,12 @@ public class DayManager : MonoBehaviour
         CustomersInside = 0;
         LastCallExpired = false;
         rentWarned = false;
+        rentSettled = false;
+        rentPaidOk = false;
+        rentShutsShop = false;
+        rentDueToday = 0;
+        landlordSent = false;
+        landlordDelay = 0f;
         timeLeft = dayLengthSeconds;
         lastShownClock = -1;
 
@@ -264,6 +285,7 @@ public class DayManager : MonoBehaviour
         CustomersInside = CountCustomers();
 
         if (CustomersInside > 0) MessageUI.Notify("Closing time! Serve the last customers, then close the shop.", ToastKind.Warning);
+        else if (RentPending) MessageUI.Notify("Closing time! The landlord is on his way.", ToastKind.Warning);
         else MessageUI.Notify("Closing time! Close the shop when you are ready.", ToastKind.Warning);
 
         UpdateTimerText();
@@ -288,6 +310,13 @@ public class DayManager : MonoBehaviour
             }
         }
 
+        // Rent day: once the shop is empty, the landlord walks in
+        if (LandlordStillComing && CustomersInside == 0)
+        {
+            landlordDelay += Time.deltaTime;
+            if (landlordDelay >= LandlordPause) SendLandlord();
+        }
+
         // After the safety limit, the player may close even with customers inside
         if (!LastCallExpired && lastCallElapsed >= lastCallSeconds)
         {
@@ -296,7 +325,37 @@ public class DayManager : MonoBehaviour
         }
 
         // Testing without a sign: close automatically
-        if (!UsesSign() && (CustomersInside == 0 || LastCallExpired)) EndDay();
+        bool allDone = CustomersInside == 0 && !LandlordStillComing;
+        if (!UsesSign() && (allDone || LastCallExpired)) EndDay();
+    }
+
+    private void SendLandlord()
+    {
+        landlordSent = true;   // only ever once a day
+
+        CustomerSpawner spawner = FindFirstObjectByType<CustomerSpawner>();
+        if (spawner == null || !spawner.SpawnLandlord()) return;   // no prefab: the receipt takes the rent instead
+
+        CustomersInside = CountCustomers();
+        lastCallElapsed = 0f;      // give the player a full minute to pay him
+        LastCallExpired = false;
+        MessageUI.Notify("The landlord is here for the rent.", ToastKind.Warning);
+        UpdateTimerText();
+    }
+
+    // Deals with today's rent once. The desk calls it, or the receipt if the player never paid there.
+    // Returns true if the shop has to close.
+    public bool SettleRentNow()
+    {
+        if (!RentPending) return rentShutsShop;
+
+        int gp = CoreEconomySystem.Instance.GetGP(systemName);
+        rentDueToday = RentDueToday;   // read BEFORE settling (settling changes the late fee)
+        rentPaidOk = gp >= rentDueToday;
+        rentShutsShop = RentSystem.Instance.SettleRent(day, gp, out _);   // GP is taken HERE. "out _" = message not needed
+        rentSettled = true;
+        RefreshRentText();
+        return rentShutsShop;
     }
 
     // LAST CALL -> SUMMARY, when the player presses the sign
@@ -305,6 +364,9 @@ public class DayManager : MonoBehaviour
         if (Phase != DayPhase.LastCall) return;
 
         CustomersInside = CountCustomers();
+
+        // Pressed the sign before he arrived? He walks in now.
+        if (CustomersInside == 0 && LandlordStillComing) SendLandlord();
 
         if (CustomersInside > 0 && !LastCallExpired)
         {
@@ -368,8 +430,9 @@ public class DayManager : MonoBehaviour
         receiptStartFrame = Time.frameCount;
         CoreEconomySystem eco = CoreEconomySystem.Instance;
 
-        // Today's numbers, BEFORE rent
-        int gpNow = eco.GetGP(systemName);
+        // Today's numbers, BEFORE rent. If it was already paid at the desk, add it back for the sums.
+        bool paidAtDesk = rentSettled && rentPaidOk;
+        int gpNow = eco.GetGP(systemName) + (paidAtDesk ? rentDueToday : 0);
         int profit = gpNow - dayStartGP;
         int reputationNow = eco.GetReputation(systemName);
         int reputationChange = reputationNow - dayStartReputation;
@@ -411,19 +474,19 @@ public class DayManager : MonoBehaviour
         }
         else if (!RentSystem.Instance.IsRentDay(day))
         {
-            RentSystem.Instance.SettleRent(day, gpNow, out _);   // "out _" = we don't need the message
             text += "\n" + Row("Rent", "free today", Green);
         }
         else
         {
-            int due = RentSystem.Instance.RentDue(day);          // read BEFORE settling (settling changes the late fee)
-            bool canPay = gpNow >= due;
-            shopClosed = RentSystem.Instance.SettleRent(day, gpNow, out _);   // GP is taken HERE
+            SettleRentNow();   // does nothing if it was already settled at the desk
+            int due = rentDueToday;
+            bool canPay = rentPaidOk;
+            shopClosed = rentShutsShop;
 
             if (canPay)
             {
                 text += "\n" + Row("<b>RENT</b>", $"<b>{Signed(-due)}</b>", Red);
-                AudioManager.Play(Sfx.CoinsOut);
+                if (!paidAtDesk) AudioManager.Play(Sfx.CoinsOut);   // already heard it at the desk
             }
             else
             {
@@ -586,7 +649,7 @@ public class DayManager : MonoBehaviour
         int due = RentSystem.Instance.RentDue(day);
         int gp = CoreEconomySystem.Instance.GetGP(systemName);
 
-        string warning = $"Rent is due when you close the shop: {due} GP.";
+        string warning = $"The landlord collects {due} GP at closing.";
         if (gp < due) warning += $" You have {gp} GP.";
         MessageUI.Notify(warning, ToastKind.Warning);
     }
@@ -651,6 +714,7 @@ public class DayManager : MonoBehaviour
     {
         if (rentText == null) return;
 
-        rentText.text = RentSystem.Instance != null ? RentSystem.Instance.GetRentLabel(day) : "";
+        if (rentSettled) rentText.text = rentPaidOk ? "Rent paid today" : "Rent missed today";
+        else rentText.text = RentSystem.Instance != null ? RentSystem.Instance.GetRentLabel(day) : "";
     }
 }
