@@ -187,8 +187,7 @@ public class ReceptionDesk : MonoBehaviour
             {
                 currentDealPrice = cat.CalculateFinalPrice();
                 int donation = ReputationLevels.Donation;
-                int rep = CareRules.ReputationFor(cat.TotalCare);
-                dealScreen.ShowAdoption(cat, currentDealPrice, donation, rep, noDealRep);
+                dealScreen.ShowAdoption(cat, currentDealPrice, donation, noDealRep, currentInteractingCustomer.Card);
             }
             else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
             {

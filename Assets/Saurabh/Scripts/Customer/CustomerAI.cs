@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -49,6 +50,7 @@ public class CustomerAI : MonoBehaviour
     // The adopter's customer card (stays null for Givers, visitors and the landlord)
     public AdopterData Card { get; private set; }
     private string openingLine;   // chosen once, so they repeat the same line if the deal reopens
+    [SerializeField] private Color keywordColor = new Color32(0xC4, 0x56, 0x1C, 0xFF);   // dark tangerine
 
     [Header("Visitors (when there is no cat to adopt)")]
     [SerializeField] private float lookSeconds = 1.5f;    // looks around before speaking
@@ -153,7 +155,20 @@ public class CustomerAI : MonoBehaviour
     {
         Card = card;
         if (card != null && card.openingLines.Length > 0)
-            openingLine = card.openingLines[Random.Range(0, card.openingLines.Length)];
+            openingLine = Highlight(card.openingLines[Random.Range(0, card.openingLines.Length)], card.keyWords);
+    }
+
+    // Wraps every key word in a TextMeshPro colour tag: kids -> <color=#C4561C>kids</color>
+    private string Highlight(string line, string[] words)
+    {
+        string hex = ColorUtility.ToHtmlStringRGB(keywordColor);
+        foreach (string word in words)
+        {
+            if (string.IsNullOrWhiteSpace(word)) continue;   // skip empty entries
+            // IgnoreCase finds "shared flat" inside "Shared flat". $0 means "the text that was found", so its capitals stay.
+            line = Regex.Replace(line, Regex.Escape(word), "<color=#" + hex + ">$0</color>", RegexOptions.IgnoreCase);
+        }
+        return line;
     }
 
     // Shows a line in the bubble over this character's head
