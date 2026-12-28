@@ -82,24 +82,19 @@ public class InteractionPromptUI : MonoBehaviour
         {
             lookedAtCat = cat;   // the floating tag shows this cat's traits and worth
 
-            string feed = InputPrompts.Get(PromptAction.Feed);
-            string clean = InputPrompts.Get(PromptAction.Clean);
+            // One short row: only what you can DO. Who the cat is lives on the tag above it.
+            string prompt = CareText(cat, true) + Gap + CareText(cat, false) + Gap +
+                            $"{Key(PromptAction.Pet)} Pet";
 
-            // The screen prompt shows what you can DO: key, level, and the price of the next level
-            string pet = InputPrompts.Get(PromptAction.Pet);
-            string options = InputPrompts.Get(PromptAction.CatOptions);
+            // A rare cat on hold, or a resident, has one more choice
+            if (cat.IsRare && (cat.OnHold || cat.IsResident))
+                prompt += Gap + $"{Key(PromptAction.CatOptions)} Options";
 
-                        // A rare cat on hold, or a resident: one more short key on the SAME line (the tag explains why)
-            string decide = cat.IsRare && (cat.OnHold || cat.IsResident) ? $"     Options [{options}]" : "";
-            string name = cat.IsResident ? $"{cat.CatName}     " : "";   // residents are greeted by name
+            // Only cats sitting in a cage can be carried (residents can't yet)
+            if (CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null)
+                prompt += Gap + $"{Key(PromptAction.Carry)} Pick up";
 
-            // A second line, only for cats sitting in a cage (residents can't be carried yet)
-            string pickUp = CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null
-                ? $"\nPick up [{InputPrompts.Get(PromptAction.Carry)}]" : "";
-
-            return name + $"Feed [hold {feed}] {cat.feedingLevel}/{BaseCat.MaxLevel}{CostText(cat, true)}     " +
-                   $"Clean [hold {clean}] {cat.cleanlinessLevel}/{BaseCat.MaxLevel}{CostText(cat, false)}     " +
-                   $"Pet [{pet}]" + decide + pickUp;
+            return prompt;
         }
 
         // Looking at a delivery box on the floor
@@ -190,12 +185,19 @@ public class InteractionPromptUI : MonoBehaviour
         return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
     }
 
-    // " (-8 GP)" for the next level, or " (max)" when the stat is full.
-    // The minus sign matches the rest of the game: minus = money you spend.
-    private string CostText(BaseCat cat, bool feeding)
+    private const string Gap = "     ";   // the space between two actions
+
+    // "[Q]" in bold, using the player's real key
+    private static string Key(PromptAction action) => $"<b>[{InputPrompts.Get(action)}]</b>";
+
+    // "[Hold Q] Feed 8 GP", or "Fully fed" when there is nothing left to buy
+    private static string CareText(BaseCat cat, bool feeding)
     {
         bool canUpgrade = feeding ? cat.CanUpgradeFeeding : cat.CanUpgradeCleanliness;
-        if (!canUpgrade) return " (max)";
-        return $" (-{CareRules.NextCost(cat, feeding)} GP)";
+        if (!canUpgrade) return feeding ? "Fully fed" : "Fully clean";
+
+        string key = InputPrompts.Get(feeding ? PromptAction.Feed : PromptAction.Clean);
+        string verb = feeding ? "Feed" : "Clean";
+        return $"<b>[Hold {key}]</b> {verb} {CareRules.NextCost(cat, feeding)} GP";
     }
 }

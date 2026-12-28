@@ -37,6 +37,10 @@ public class CatInfoTag : MonoBehaviour
     [SerializeField] private float heightAboveCat = 0.15f; // gap above the cat's head (world units)
     [SerializeField] private float screenOffsetY = 20f;    // extra gap on screen (pixels)
 
+    // True while the tag is up. "static" means other scripts can ask CatInfoTag itself,
+    // without needing a link to this object. Only this script can change it.
+    public static bool IsShowing { get; private set; }
+
     private BaseCat target;
     private string lastState = "";
     private RectTransform rect;
@@ -52,6 +56,7 @@ public class CatInfoTag : MonoBehaviour
     {
         bool newCat = cat != target || (content != null && !content.activeSelf);
         target = cat;
+        IsShowing = true;
         if (content != null && !content.activeSelf) content.SetActive(true);
 
         // Only redraw when something on the tag changed (saves work every frame)
@@ -129,6 +134,7 @@ public class CatInfoTag : MonoBehaviour
     public void Hide()
     {
         target = null;
+        IsShowing = false;
         lastState = "";
         if (content != null) content.SetActive(false);
     }
