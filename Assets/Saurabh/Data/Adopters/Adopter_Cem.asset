@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b5d9ef2a41e8d24ba1a94ab7be70911, type: 3}
+  m_Name: Adopter_Cem
+  m_EditorClassIdentifier: Assembly-CSharp::AdopterData
+  displayName: Cem
+  archetype: Busy Professional
+  kind: 0
+  fromDay: 1
+  openingLines:
+  - Small flat, long hours. I just want someone to come home to.
+  keyWords:
+  - small flat
+  - long hours
+  lifeTag: Out all day
+  wishTag: Wants an easy-going cat
+  loves: {fileID: 11400000, guid: 48a4dd76460ecdd4d9ad174e68d9fd94, type: 2}
+  cantHandle: {fileID: 11400000, guid: 367694c78094dab47a6fed8eb8187d92, type: 2}
+  offerMultiplier: 1.4
+  badMatchLine: She cried at the door every day. The neighbours started leaving notes.

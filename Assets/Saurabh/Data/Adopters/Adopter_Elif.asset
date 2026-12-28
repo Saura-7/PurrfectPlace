@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b5d9ef2a41e8d24ba1a94ab7be70911, type: 3}
+  m_Name: Adopter_Elif
+  m_EditorClassIdentifier: Assembly-CSharp::AdopterData
+  displayName: Elif and the kids
+  archetype: Young family
+  kind: 0
+  fromDay: 1
+  openingLines:
+  - It's for the kids' birthday! They've been begging all year.
+  keyWords:
+  - kids
+  - birthday
+  lifeTag: Kids around
+  wishTag: Wants a playmate
+  loves: {fileID: 11400000, guid: cd246cd3059e97545a37718ffaad8cca, type: 2}
+  cantHandle: {fileID: 11400000, guid: 71c1bea73248ab44b9678539d6722bb3, type: 2}
+  offerMultiplier: 1
+  badMatchLine: He's been under the sofa since the party. The kids are heartbroken.
