@@ -26,4 +26,4 @@ MonoBehaviour:
   loves: {fileID: 11400000, guid: 48a4dd76460ecdd4d9ad174e68d9fd94, type: 2}
   cantHandle: {fileID: 11400000, guid: 367694c78094dab47a6fed8eb8187d92, type: 2}
   offerMultiplier: 1.4
-  badMatchLine: She cried at the door every day. The neighbours started leaving notes.
+  badMatchLine: Crying at the door every day. The neighbours started leaving notes.

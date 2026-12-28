@@ -26,4 +26,4 @@ MonoBehaviour:
   loves: {fileID: 11400000, guid: cd246cd3059e97545a37718ffaad8cca, type: 2}
   cantHandle: {fileID: 11400000, guid: 71c1bea73248ab44b9678539d6722bb3, type: 2}
   offerMultiplier: 1
-  badMatchLine: He's been under the sofa since the party. The kids are heartbroken.
+  badMatchLine: Still under the sofa since the party. The kids are heartbroken.

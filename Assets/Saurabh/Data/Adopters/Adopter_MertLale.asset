@@ -26,4 +26,4 @@ MonoBehaviour:
   loves: {fileID: 11400000, guid: 0a79fbd5abc5255449b562ffb8a595fb, type: 2}
   cantHandle: {fileID: 11400000, guid: cd246cd3059e97545a37718ffaad8cca, type: 2}
   offerMultiplier: 1
-  badMatchLine: He bounced off every wall of our tiny flat.
+  badMatchLine: Bouncing off every wall of our tiny flat.

@@ -35,7 +35,15 @@ public class TipCard : MonoBehaviour
     public static bool BlocksPause => IsOpen || Time.frameCount <= closedOnFrame + 1;
 
     private readonly HashSet<TipData> shown = new HashSet<TipData>();   // each tip only once per run
-    private readonly Queue<TipData> waiting = new Queue<TipData>();     // first in, first out: two at once show one after the other
+    private readonly Queue<Page> waiting = new Queue<Page>();           // first in, first out: two at once show one after the other
+
+    // What one card shows: it can come from a TipData asset or from plain text
+    private struct Page
+    {
+        public string title;
+        public string body;
+        public Sprite icon;
+    }
     private float readyAt;                                              // real time when the next card may appear
     private PauseMenu pauseMenu;
 
@@ -63,8 +71,20 @@ public class TipCard : MonoBehaviour
         if (instance == null || tip == null) return;   // no card in the scene, or no tip dragged in: the game still works
         if (!instance.shown.Add(tip)) return;          // Add returns false if it was already in the set
 
-        instance.waiting.Enqueue(tip);
-        instance.readyAt = Time.unscaledTime + instance.delay;
+        instance.Add(new Page { title = tip.Title, body = tip.Body, icon = tip.Icon });
+    }
+
+    /// <summary>A card with text made while playing, like the morning news. Shows every time it is asked.</summary>
+    public static void ShowText(string title, string body)
+    {
+        if (instance == null) return;
+        instance.Add(new Page { title = title, body = body });
+    }
+
+    private void Add(Page page)
+    {
+        waiting.Enqueue(page);
+        readyAt = Time.unscaledTime + delay;
     }
 
     private void Update()
@@ -99,15 +119,15 @@ public class TipCard : MonoBehaviour
         return true;
     }
 
-    private void Open(TipData tip)
+    private void Open(Page page)
     {
-        titleText.text = tip.Title;
-        bodyText.text = FillKeys(tip.Body);
+        titleText.text = page.title;
+        bodyText.text = FillKeys(page.body);
 
         if (iconImage != null)
         {
-            iconImage.sprite = tip.Icon;
-            iconImage.gameObject.SetActive(tip.Icon != null);
+            iconImage.sprite = page.icon;
+            iconImage.gameObject.SetActive(page.icon != null);
         }
 
         panel.SetActive(true);

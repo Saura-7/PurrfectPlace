@@ -18648,15 +18648,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1626843679470833504, guid: b2d2eee447988804bb0a8c12519c228a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.00000058116717
+      value: 0.000000433538
       objectReference: {fileID: 0}
     - target: {fileID: 1626843679470833504, guid: b2d2eee447988804bb0a8c12519c228a, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 0.0002746582
+      value: -0.008148193
       objectReference: {fileID: 0}
     - target: {fileID: 1626843679470833504, guid: b2d2eee447988804bb0a8c12519c228a, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.000015258789
+      value: -13.392883
       objectReference: {fileID: 0}
     - target: {fileID: 1930303901047044052, guid: b2d2eee447988804bb0a8c12519c228a, type: 3}
       propertyPath: onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target

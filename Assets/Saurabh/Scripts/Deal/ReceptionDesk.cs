@@ -344,6 +344,7 @@ public class ReceptionDesk : MonoBehaviour
             CatBehavior personality = adoptedCat != null ? adoptedCat.Behavior : CatBehavior.Playful;
             string who = adoptedCat != null ? adoptedCat.DisplayName : "The cat";   // a former resident uses its name
             repGain = AdoptionReputation(care);
+            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card);   // for tomorrow's news
 
             // A trusted shelter gets a donation on top of the adoption fee
             int donation = ReputationLevels.Donation;

@@ -113,6 +113,7 @@ public class DayManager : MonoBehaviour
             Debug.LogWarning($"[{systemName}] No RentSystem found. Add a RentSystem component to the DayManager object. The game will run without rent.");
         }
 
+        AdoptionLedger.Clear();   // a restart must not keep the last run's news
         BeginDay();
     }
 
@@ -226,6 +227,10 @@ public class DayManager : MonoBehaviour
 
         RefreshRentText();
         UpdateTimerText();
+
+        // How yesterday's adoptions went (the card waits until the fade-in is done)
+        string news = AdoptionLedger.TakeNews();
+        if (news != "") TipCard.ShowText("Morning news", news);
 
         // The first morning rent is due gets a tip card (it waits until the fade-in is done)
         if (RentSystem.Instance != null && RentSystem.Instance.IsRentDay(day)) TipCard.Show(rentTip);

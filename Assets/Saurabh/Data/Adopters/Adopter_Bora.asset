@@ -26,4 +26,4 @@ MonoBehaviour:
   loves: {fileID: 11400000, guid: 367694c78094dab47a6fed8eb8187d92, type: 2}
   cantHandle: {fileID: 11400000, guid: 71c1bea73248ab44b9678539d6722bb3, type: 2}
   offerMultiplier: 0.7
-  badMatchLine: Five flatmates was four too many for him.
+  badMatchLine: Five flatmates turned out to be four too many.
