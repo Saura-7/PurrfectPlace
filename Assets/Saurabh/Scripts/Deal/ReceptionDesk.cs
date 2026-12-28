@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -19,6 +20,10 @@ public class ReceptionDesk : MonoBehaviour
     [Header("Customers present on their own (while you sit at the desk)")]
     [SerializeField] private float presentDelay = 0.6f;   // short pause before the cat lands on the desk
     private float presentTimer;
+
+    [Header("Landlord")]
+    [SerializeField] private float unpaidWait = 4f;   // how long he stands at the desk when you can't pay
+    private bool landlordWaiting;                     // true during that wait, so he can't be served again
 
     // True while a deal is on the desk, waiting for your stamp or money
     public bool HasOpenDeal => currentInteractingCustomer != null && dealUIPanel.activeSelf;
@@ -74,7 +79,7 @@ public class ReceptionDesk : MonoBehaviour
     {
         CustomerAI waiting = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
 
-        bool ready = DealMode.IsOpen && !HasOpenDeal && waiting != null && !waiting.IsSayingGoodbye;
+        bool ready = DealMode.IsOpen && !HasOpenDeal && !landlordWaiting && waiting != null && !waiting.IsSayingGoodbye;
         if (!ready)
         {
             presentTimer = 0f;   // start the pause again next time
@@ -238,6 +243,8 @@ public class ReceptionDesk : MonoBehaviour
     // The landlord at the desk: ask for the rent and open the register
     private void PresentRent()
     {
+        if (landlordWaiting) return;   // he has already had his answer
+
         CustomerAI landlord = currentInteractingCustomer;
         if (DealMode.Instance != null) DealMode.Instance.Enter();
         if (register.IsWaiting) return;   // already counting: don't empty the pile
@@ -245,14 +252,14 @@ public class ReceptionDesk : MonoBehaviour
         int due = DayManager.Instance.RentDueToday;
         int gp = CoreEconomySystem.Instance.GetGP(systemName);
 
-        // Not enough money: nothing to count. He says so and leaves.
+        // Not enough money: nothing to count. He says so, waits a moment, then leaves.
         if (gp < due)
         {
             bool shopCloses = DayManager.Instance.SettleRentNow();
             landlord.Say(shopCloses ? landlord.FinalLine : landlord.ShortLine);
             MessageUI.Notify($"Rent not paid: you have {gp} of {due} GP", ToastKind.Bad);
             AudioManager.Play(Sfx.PoliteNo);
-            SendLandlordHome();
+            StartCoroutine(LandlordWaitsThenLeaves());
             return;
         }
 
@@ -264,6 +271,19 @@ public class ReceptionDesk : MonoBehaviour
 
         // Same as paying a Giver: nothing handed to us, the whole amount is owed
         register.BeginPayment(due, 0, due, true);
+    }
+
+    // A coroutine can pause in the middle (yield) while the rest of the game keeps running
+    private IEnumerator LandlordWaitsThenLeaves()
+    {
+        landlordWaiting = true;
+        yield return new WaitForSeconds(unpaidWait);
+        landlordWaiting = false;
+
+        // He may already be gone, for example if the day was ended during the wait
+        if (currentInteractingCustomer != null &&
+            currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+            SendLandlordHome();
     }
 
     // Closes the rent screen and sends him out of the door
