@@ -716,5 +716,8 @@ public class DayManager : MonoBehaviour
 
         if (rentSettled) rentText.text = rentPaidOk ? "Rent paid today" : "Rent missed today";
         else rentText.text = RentSystem.Instance != null ? RentSystem.Instance.GetRentLabel(day) : "";
+
+        // An empty line would still leave a gap in the box, so switch the whole line off
+        rentText.gameObject.SetActive(rentText.text != "");
     }
 }
