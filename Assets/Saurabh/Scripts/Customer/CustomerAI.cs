@@ -55,11 +55,19 @@ public class CustomerAI : MonoBehaviour
     [Header("Visitors (when there is no cat to adopt)")]
     [SerializeField] private float lookSeconds = 1.5f;    // looks around before speaking
     [SerializeField] private float afterLineSeconds = 2.5f;   // stays while the bubble is read
+    // Said when no cage holds a cat at all (a resident may still be on show)
     [SerializeField] private string[] noCatLines =
     {
-        "No cats today?",
-        "I'll come back later.",
-        "Oh, none free right now.",
+        "No cats up for adoption today?",
+        "The cages are empty. I'll come back later.",
+        "Oh, no one to take home yet.",
+    };
+    // Said when there are cats in cages, but every one is claimed, on hold or being carried
+    [SerializeField] private string[] noneFreeLines =
+    {
+        "Looks like they're all spoken for.",
+        "Someone beat me to it!",
+        "None free just now? Next time.",
     };
 
     [Header("Landlord lines ({0} becomes the rent)")]
@@ -344,8 +352,11 @@ public class CustomerAI : MonoBehaviour
         yield return new WaitForSeconds(lookSeconds);
 
         SpeechBubble bubble = GetComponentInChildren<SpeechBubble>(true);
-        if (bubble != null && noCatLines.Length > 0)
-            bubble.Show(noCatLines[Random.Range(0, noCatLines.Length)]);   // one line at random
+        // CatCount is how many cages have a cat. "? :" picks the first list if true, else the second
+        string[] lines = CageManager.Instance.CatCount > 0 ? noneFreeLines : noCatLines;
+
+        if (bubble != null && lines.Length > 0)
+            bubble.Show(lines[Random.Range(0, lines.Length)]);   // one line at random
 
         yield return new WaitForSeconds(afterLineSeconds);
         ChangeState(CustomerState.Leaving);
