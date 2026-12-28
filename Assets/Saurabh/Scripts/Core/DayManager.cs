@@ -229,8 +229,15 @@ public class DayManager : MonoBehaviour
         UpdateTimerText();
 
         // How yesterday's adoptions went (the card waits until the fade-in is done)
-        string news = AdoptionLedger.TakeNews();
+        string news = AdoptionLedger.TakeNews(out int gifts);
         if (news != "") TipCard.ShowText("Morning news", news);
+
+        // Paid AFTER dayStartGP was noted, so tonight's receipt counts it as money earned today
+        if (gifts > 0)
+        {
+            CoreEconomySystem.Instance.ModifyGP(gifts, "ThankYouGift");
+            AudioManager.Play(Sfx.CoinsIn);
+        }
 
         // The first morning rent is due gets a tip card (it waits until the fade-in is done)
         if (RentSystem.Instance != null && RentSystem.Instance.IsRentDay(day)) TipCard.Show(rentTip);
@@ -446,8 +453,9 @@ public class DayManager : MonoBehaviour
         int care   = eco.TodayOut("CareSubsystem");     // feeding and cleaning
         int bought = eco.TodayOut("ReceptionDesk");     // cats bought from Givers
         int decor  = eco.TodayOut("DecorSlot");
+        int gifts  = eco.TodayIn("ThankYouGift");       // from yesterday's good matches
         // Anything else (e.g. GP added with the developer console) = what's left over
-        int other  = profit - (earned - care - bought - decor);
+        int other  = profit - (earned + gifts - care - bought - decor);
 
         Debug.Log($"[{systemName}] Day {day} profit before rent: {profit} GP");   // handy while tuning the rent
 
@@ -458,6 +466,7 @@ public class DayManager : MonoBehaviour
         text += "\n" + Row("GP at the start of the day", dayStartGP.ToString());   yield return Show(text);
 
         text += "\n" + Row("Adoptions & donations", Signed(earned), Green);   yield return Show(text);
+        if (gifts > 0)  { text += "\n" + Row("Thank-you gifts", Signed(gifts), Green); yield return Show(text); }
         if (care > 0)   { text += "\n" + Row("Cat care", Signed(-care));      yield return Show(text); }
         if (bought > 0) { text += "\n" + Row("Cats bought", Signed(-bought)); yield return Show(text); }
         if (decor > 0)  { text += "\n" + Row("Decor", Signed(-decor));        yield return Show(text); }

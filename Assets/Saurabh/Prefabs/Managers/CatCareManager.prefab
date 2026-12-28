@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1075195157464405638}
   - component: {fileID: 1096739835882944278}
+  - component: {fileID: 4699142371353639826}
+  - component: {fileID: 2608461930506174245}
   m_Layer: 0
   m_Name: CatCareManager
   m_TagString: Untagged
@@ -46,3 +48,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   maxInteractionDistance: 5
   petCooldown: 0.6
+  holdDuration: 0.4
+--- !u!114 &4699142371353639826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3113832793439484988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c4bbbc8886d5b741b78d5830e520e75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCarry
+  carryPoint: {fileID: 0}
+  reach: 6
+  cageSnapRadius: 3
+  boxHoldOffset: {x: -0.25, y: -0.35, z: 0.9}
+  boxHoldTilt: -25
+--- !u!114 &2608461930506174245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3113832793439484988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5008d84c5bd4e84fb91a6b45e073d84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DecorPlacer
+  reach: 6
+  gridSize: 0.25
+  rotateStep: 45
+  wallGap: 0.3
+  goodColor: {r: 0.4, g: 1, b: 0.5, a: 1}
+  badColor: {r: 1, g: 0.35, b: 0.35, a: 1}
+  shopArea:
+    m_Center: {x: 4.4, y: 4, z: 0.25}
+    m_Extent: {x: 11.6, y: 5, z: 9.75}

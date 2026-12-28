@@ -14,6 +14,7 @@ public static class AdoptionLedger
     {
         public Outcome outcome;
         public string line;
+        public int gift;        // thank-you money, 0 unless the match went well
     }
 
     private const int MaxLines = 3;   // so the card never overflows
@@ -37,7 +38,7 @@ public static class AdoptionLedger
     public static void Clear() => entries.Clear();
 
     // The desk calls this when an adoption goes through
-    public static void Record(BaseCat cat, AdopterData card)
+    public static void Record(BaseCat cat, AdopterData card, int gift)
     {
         if (cat == null || card == null) return;
 
@@ -58,7 +59,8 @@ public static class AdoptionLedger
         else if (outcome == Outcome.Good)
             line += Why(card.wishTag, "+", card.loves);
 
-        entries.Add(new Entry { outcome = outcome, line = line });
+        int earned = outcome == Outcome.Good ? gift : 0;   // only a good match sends the gift
+        entries.Add(new Entry { outcome = outcome, line = line, gift = earned });
     }
 
     // Builds the two tags, for example:  [their tag] x [cat trait]
@@ -102,19 +104,37 @@ public static class AdoptionLedger
 
     private static string Pick(string[] lines) => lines[Random.Range(0, lines.Length)];
 
-    // Returns the morning's news ("" if there is none) and empties the list
-    public static string TakeNews()
+    // Returns the morning's news ("" if there is none) and empties the list.
+    // "out" is a second answer: the total of all thank-you gifts.
+    public static string TakeNews(out int gifts)
     {
+        gifts = 0;
+        foreach (Entry e in entries) gifts += e.gift;   // every gift counts, even if its story doesn't fit
+
         List<string> lines = new List<string>();
 
         // At most ONE sad story a morning, and it goes first
         foreach (Entry e in entries)
             if (e.outcome == Outcome.Bad) { lines.Add(e.line); break; }
 
+        // Then the happy ones, each showing the gift that deal earned
+        int hiddenGifts = 0;   // gifts whose story didn't fit on the card
         foreach (Entry e in entries)
-            if (e.outcome != Outcome.Bad && lines.Count < MaxLines) lines.Add(e.line);
+        {
+            if (e.outcome != Outcome.Good) continue;
+
+            if (lines.Count < MaxLines)
+                lines.Add(e.gift > 0 ? $"{e.line}\n<color=#2F8570><b>Thank-you gift: +{e.gift} GP</b></color>" : e.line);
+            else
+                hiddenGifts += e.gift;
+        }
+
+        // Light stories fill whatever room is left
+        foreach (Entry e in entries)
+            if (e.outcome == Outcome.Okay && lines.Count < MaxLines) lines.Add(e.line);
 
         entries.Clear();
+        if (hiddenGifts > 0) lines.Add($"<color=#2F8570><b>More happy homes sent: +{hiddenGifts} GP</b></color>");
         return string.Join("\n\n", lines);
     }
 }

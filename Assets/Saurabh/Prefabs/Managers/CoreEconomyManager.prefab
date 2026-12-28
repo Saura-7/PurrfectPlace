@@ -76,8 +76,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9047f8bf30fb5d4cb0b3c36797548bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CareRules
-  baseValue: 30
-  valuePerPoint: 15
+  baseValue: 20
+  valuePerPoint: 13
   rareValueMultiplier: 2
   firstLevelCost: 5
   costStepPerLevel: 3

@@ -31,6 +31,8 @@ public class ReceptionDesk : MonoBehaviour
 
     private CustomerAI currentInteractingCustomer;
     private int currentDealPrice;
+    private int currentGift;    // a surprise bonus that arrives tomorrow, if the match goes well
+    [SerializeField, Range(0f, 1f)] private float giftBonus = 0.4f;   // 0.4 = the gift is an extra 40% of the price
 
     [Header("Reputation from deals")]
     // Care tiers and their adoption reputation moved to CareRules (one place for every care number)
@@ -185,9 +187,15 @@ public class ReceptionDesk : MonoBehaviour
 
             if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
             {
-                currentDealPrice = cat.CalculateFinalPrice();
+                currentDealPrice = cat.CalculateFinalPrice();   // paid in full at the desk
+                AdopterData card = currentInteractingCustomer.Card;
+
+                // The gift is extra money, and a secret until the morning news. A red flag never sends one.
+                bool givesGift = card != null && card.kind != AdopterKind.RedFlag;
+                currentGift = givesGift ? Mathf.RoundToInt(currentDealPrice * giftBonus) : 0;
+
                 int donation = ReputationLevels.Donation;
-                dealScreen.ShowAdoption(cat, currentDealPrice, donation, noDealRep, currentInteractingCustomer.Card);
+                dealScreen.ShowAdoption(cat, currentDealPrice, donation, noDealRep, card);
             }
             else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
             {
@@ -344,7 +352,7 @@ public class ReceptionDesk : MonoBehaviour
             CatBehavior personality = adoptedCat != null ? adoptedCat.Behavior : CatBehavior.Playful;
             string who = adoptedCat != null ? adoptedCat.DisplayName : "The cat";   // a former resident uses its name
             repGain = AdoptionReputation(care);
-            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card);   // for tomorrow's news
+            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card, currentGift);   // for tomorrow's news
 
             // A trusted shelter gets a donation on top of the adoption fee
             int donation = ReputationLevels.Donation;
