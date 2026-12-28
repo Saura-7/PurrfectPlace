@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.UI;
 using TMPro;
 
 // One shared tag that appears above whichever cat the player is looking at.
@@ -11,15 +13,32 @@ using TMPro;
 public class CatInfoTag : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private GameObject content;          // the panel (background + text), turned on/off
-    [SerializeField] private TextMeshProUGUI label;       // text inside the panel
+    [SerializeField] private GameObject content;                  // the panel (background), turned on/off
+    // FormerlySerializedAs keeps the Inspector link this field had when it was called "label"
+    [FormerlySerializedAs("label")]
+    [SerializeField] private TextMeshProUGUI title;               // personality, or the cat's name
+    [SerializeField] private TextMeshProUGUI priceText;           // what the cat is worth
+
+    [Header("Dots: care still needed for the next trait")]
+    [SerializeField] private GameObject dotsRow;                  // hidden once every trait is known
+    [SerializeField] private Image[] dots;                        // the 4 small circles
+    [SerializeField] private Color dotFilled = Color.white;
+    [SerializeField] private Color dotEmpty = new Color(1f, 1f, 1f, 0.25f);
+
+    [Header("Trait chips")]
+    [SerializeField] private Image[] chips;                       // the 2 coloured boxes
+    [SerializeField] private TextMeshProUGUI[] chipLabels;        // the text inside each box, same order
+    [SerializeField] private Color unknownChip = new Color(0f, 0f, 0f, 0.35f);
+
+    [Header("Tip")]
+    [SerializeField] private TipData traitTip;                    // explains the dots, the first time only
 
     [Header("Placement")]
     [SerializeField] private float heightAboveCat = 0.15f; // gap above the cat's head (world units)
     [SerializeField] private float screenOffsetY = 20f;    // extra gap on screen (pixels)
 
     private BaseCat target;
-    private string lastText = "";
+    private string lastState = "";
     private RectTransform rect;
 
     private void Awake()
@@ -35,66 +54,82 @@ public class CatInfoTag : MonoBehaviour
         target = cat;
         if (content != null && !content.activeSelf) content.SetActive(true);
 
-        // Only rewrite the text when it actually changes (saves work every frame)
-        string text = BuildText(cat);
-        bool changed = text != lastText;
+        // Only redraw when something on the tag changed (saves work every frame)
+        string state = $"{cat.TotalCare}|{cat.IsRare}|{cat.OnHold}|{cat.IsResident}|{cat.CatName}";
+        bool changed = newCat || state != lastState;
         if (changed)
         {
-            lastText = text;
-            label.text = text;
+            lastState = state;
+            Redraw(cat);
         }
+
+        // First look at a cat with something left to discover: explain the dots.
+        // TipCard remembers what it has shown, so this appears only once per run.
+        if (newCat && cat.KnownTraits < cat.Traits.Length) TipCard.Show(traitTip);
 
         if (content == null) return;
         if (newCat) Juice.PopIn(content.transform, 0.15f);          // looked at a different cat: quick pop
         else if (changed) Juice.Punch(content.transform, 0.08f);    // same cat, new numbers (you just fed it): small bump
     }
 
-    // The tag shows what the cat IS (traits, tier, worth).
-    // What you can DO (keys, levels, costs) is in the prompt under the crosshair.
-    private string BuildText(BaseCat cat)
+    // The tag shows only what helps you decide: who the cat is, what you know, what it's worth.
+    // What you can DO (keys and costs) is in the prompt under the crosshair.
+    private void Redraw(BaseCat cat)
     {
-        int care = cat.TotalCare;
-        int nextTierAt = CareRules.NextTierAt(care);
-
-        string text = "";
-        if (cat.IsResident)
-        {
-            // A resident: its name, and what it does for you. Care and worth follow below like any cat,
-            // because it can still be cared for and put up for adoption later.
-            text += $"<b>{cat.CatName}</b> <size=75%><color=#E9A23B>RARE</color> · Resident</size>\n";
-            text += "<size=70%><i>Makes the shop cozy: a few more adopters visit</i></size>\n";
-        }
-        else if (cat.IsRare)
-        {
-            text += "<color=#E9A23B><b>RARE</b></color>";
-            if (cat.OnHold) text += "<size=75%> · On hold: keep it, or put it up for adoption</size>";
-            text += "\n";
-        }
-        text += $"<size=75%>{cat.Pattern} | {cat.Body} | {cat.Behavior}</size>\n";
-        text += $"<size=70%><i>{PersonalityLine(cat.Behavior)}</i></size>\n";
-        text += $"<b>{CareRules.ColoredName(CareRules.TierOf(care))}</b>";
-        if (nextTierAt > 0)
-            text += $"<size=75%>  next: {CareRules.Name(CareRules.TierOf(nextTierAt))} at {nextTierAt} total</size>";
-        text += $"\nWorth {cat.CalculateFinalPrice()} GP <size=75%>(+{CareRules.ValuePerPointFor(cat)} per care)</size>";
-        return text;
+        title.text = TitleText(cat);
+        priceText.text = $"{cat.CalculateFinalPrice()} GP";
+        DrawDots(cat);
+        DrawChips(cat);
     }
 
-    // One short line that turns a trait name into a little character
-    private static string PersonalityLine(CatBehavior behavior)
+    // A named cat shows its name, any other cat shows its personality
+    private static string TitleText(BaseCat cat)
     {
-        switch (behavior)
+        string name = string.IsNullOrEmpty(cat.CatName) ? cat.Behavior.ToString() : cat.CatName;
+
+        string badge = "";
+        if (cat.IsResident) badge = "RARE · Resident";
+        else if (cat.IsRare) badge = cat.OnHold ? "RARE · On hold" : "RARE";
+
+        if (badge == "") return name;
+        return $"<size=65%><color=#E9A23B>{badge}</color></size>\n{name}";
+    }
+
+    private void DrawDots(BaseCat cat)
+    {
+        int care = cat.TotalCare;
+        int target = CareRules.NextTierAt(care);        // care total that reveals the next trait
+        bool more = cat.KnownTraits < cat.Traits.Length && target > 0;
+        dotsRow.SetActive(more);
+        if (!more) return;
+
+        int firstStep = CareRules.NextTierAt(0);        // where the first trait appears
+        int start = care < firstStep ? 0 : firstStep;   // where the current stretch began
+        for (int i = 0; i < dots.Length; i++)
         {
-            case CatBehavior.Lazy:     return "Would nap all day if you let it";
-            case CatBehavior.Angry:    return "Grumpy, but secretly sweet";
-            case CatBehavior.Skittish: return "Startles at every little sound";
-            default:                   return "Chases anything that moves";
+            dots[i].gameObject.SetActive(i < target - start);
+            dots[i].color = i < care - start ? dotFilled : dotEmpty;
+        }
+    }
+
+    private void DrawChips(BaseCat cat)
+    {
+        for (int i = 0; i < chips.Length; i++)
+        {
+            bool exists = i < cat.Traits.Length;
+            chips[i].gameObject.SetActive(exists);
+            if (!exists) continue;
+
+            bool known = i < cat.KnownTraits;
+            chips[i].color = known ? cat.Traits[i].color : unknownChip;
+            chipLabels[i].text = known ? cat.Traits[i].traitName : "?";
         }
     }
 
     public void Hide()
     {
         target = null;
-        lastText = "";
+        lastState = "";
         if (content != null) content.SetActive(false);
     }
 

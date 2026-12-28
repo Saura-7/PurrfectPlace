@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0155bb018410f104995cc0a8b679dd92, type: 3}
+  m_Name: Trait_Independent
+  m_EditorClassIdentifier: Assembly-CSharp::TraitData
+  traitName: Independent
+  color: {r: 0.47843137, g: 0.41960785, b: 0.6901961, a: 1}
+  revealLine: Happy on its own.
+  hasHint: 1
+  hint: 2
+  neverWith:
+  - {fileID: 11400000, guid: 0a79fbd5abc5255449b562ffb8a595fb, type: 2}
+  - {fileID: 11400000, guid: 367694c78094dab47a6fed8eb8187d92, type: 2}

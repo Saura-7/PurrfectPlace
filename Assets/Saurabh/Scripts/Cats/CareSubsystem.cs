@@ -222,10 +222,19 @@ public class CareSubsystem : MonoBehaviour
 
         CareTier tierBefore = CareRules.TierOf(clickedCat.TotalCare);   // remember the tier BEFORE the upgrade
 
+        int knownBefore = clickedCat.KnownTraits;
+
         if (isFeeding) clickedCat.UpgradeFeeding();
         else clickedCat.UpgradeCleanliness();
 
         ShowCarePopup(clickedCat, careCost, tierBefore);
+
+        // Did this care uncover something new?
+        if (clickedCat.KnownTraits > knownBefore)
+        {
+            TraitData found = clickedCat.Traits[clickedCat.KnownTraits - 1];   // lists count from 0
+            MessageUI.Notify($"{clickedCat.DisplayName}: new trait, {found.traitName}! {found.revealLine}", ToastKind.Heart);
+        }
 
         clickedCat.PlayInteractAnimation();
         if (clickedCat.TryGetComponent(out CatReaction reaction)) reaction.Play(isFeeding);

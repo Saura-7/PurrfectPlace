@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class CatFactory : MonoBehaviour
@@ -11,6 +12,10 @@ public class CatFactory : MonoBehaviour
     [Header("Prototype Assets (Programmer Art)")]
     // 0=Solid(Red), 1=Spotted(Blue), 2=Calico(Green), 3=Tuxedo(Black)
     public Material[] patternMaterials; 
+
+    [Header("Hidden traits")]
+    [SerializeField] private TraitData[] traitLibrary;                  // drag all six trait files here
+    [SerializeField, Range(0f, 1f)] private float hintChance = 0.6f;    // how often the personality hints at the first trait
 
     [Header("Rare cats")]
     [SerializeField, Range(0f, 1f)] private float rareChance = 0.04f;   // 0.04 = about 1 in 25 cats from Givers and strays
@@ -81,6 +86,46 @@ public class CatFactory : MonoBehaviour
         cat.name += " [RARE]";
     }
 
+    // ==========================================
+    // HIDDEN TRAITS
+    // ==========================================
+
+    // Two different traits that can live together. The first often matches the visible personality.
+    private TraitData[] RollTraits(CatBehavior behavior)
+    {
+        TraitData first = null;
+
+        // Sometimes pick from the traits this personality hints at, so watching the cat means something
+        if (Random.value < hintChance)
+            first = PickTrait(t => t.hasHint && t.hint == behavior);
+
+        if (first == null) first = PickTrait(t => true);       // any trait
+        if (first == null) return new TraitData[0];            // library not filled in yet
+
+        TraitData second = PickTrait(t => t != first && !Clash(first, t));
+        return second == null ? new[] { first } : new[] { first, second };
+    }
+
+    // A random trait that passes the test, or null if none does.
+    // "System.Predicate<TraitData>" is a question you pass in: it takes a trait and answers yes or no.
+    private TraitData PickTrait(System.Predicate<TraitData> allowed)
+    {
+        if (traitLibrary == null) return null;
+
+        List<TraitData> options = new List<TraitData>();
+        foreach (TraitData trait in traitLibrary)
+            if (trait != null && allowed(trait)) options.Add(trait);
+
+        return options.Count == 0 ? null : options[Random.Range(0, options.Count)];
+    }
+
+    // Checked both ways, so you only need to set "never with" on one of the two files
+    private static bool Clash(TraitData a, TraitData b)
+    {
+        return (a.neverWith != null && System.Array.IndexOf(a.neverWith, b) >= 0)
+            || (b.neverWith != null && System.Array.IndexOf(b.neverWith, a) >= 0);
+    }
+
     // --- Helper Methods ---
 
     // A generic helper to pick a random item from any Enum
@@ -142,6 +187,8 @@ public class CatFactory : MonoBehaviour
 
         // 3. Initialize the data inside the cat
         catScript.InitializeCat(randomBehavior, randomBody, randomPattern, selectedMat, null);
+
+        catScript.SetTraits(RollTraits(randomBehavior));
 
         // 4. PROTOTYPE ONLY: change the shape of the cube based on body type
         ApplyPrototypeScale(catObj.transform, randomBody);
