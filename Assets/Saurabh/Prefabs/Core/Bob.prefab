@@ -120,7 +120,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3455458292349670089}
   m_LocalRotation: {x: 0.024353657, y: 0.000001910769, z: -0.00007843595, w: 0.9997034}
-  m_LocalPosition: {x: 0, y: 0, z: 0.05621624}
+  m_LocalPosition: {x: 0, y: 0, z: 0.05378151}
   m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -130,7 +130,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 2.791, y: 0, z: -0.009}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0.041024208, y: 2.8447444}
+  m_AnchoredPosition: {x: 0.04101634, y: 2.7948039}
   m_SizeDelta: {x: 100, y: 14}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &9169438897117792611
@@ -604,6 +604,21 @@ MonoBehaviour:
   talkCollider: {fileID: -4018361704692138758}
   minAskFactor: 0.85
   maxAskFactor: 1.35
+  keywordColor: {r: 0.76862746, g: 0.3372549, b: 0.10980392, a: 1}
+  lookSeconds: 1.5
+  afterLineSeconds: 2.5
+  noCatLines:
+  - No cats up for adoption today?
+  - The cages are empty. I'll come back later.
+  - Oh, no one to take home yet.
+  noneFreeLines:
+  - Looks like they're all spoken for.
+  - Someone beat me to it!
+  - None free just now? Next time.
+  rentLine: Rent day. That's {0} GP, please.
+  paidLine: All there. See you tomorrow.
+  shortLine: Short today? It'll cost more tomorrow.
+  finalLine: I can't wait any longer. I'm sorry.
   queueTurnSpeed: 240
   maxGoodbyeTime: 2
 --- !u!114 &8702099601593771829
@@ -910,7 +925,7 @@ Transform:
   m_GameObject: {fileID: 6883277534937709048}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.023529388, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1408,7 +1423,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 100
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1444,7 +1459,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 3.2580001
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -1458,13 +1473,41 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6479856035004855659, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_Name
       value: SpeechBubble
       objectReference: {fileID: 0}
     - target: {fileID: 6479856035004855659, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

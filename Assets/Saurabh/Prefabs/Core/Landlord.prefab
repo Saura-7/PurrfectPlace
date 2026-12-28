@@ -315,12 +315,21 @@ MonoBehaviour:
   talkCollider: {fileID: -4018361704692138758}
   minAskFactor: 0.85
   maxAskFactor: 1.35
+  keywordColor: {r: 0.76862746, g: 0.3372549, b: 0.10980392, a: 1}
   lookSeconds: 1.5
   afterLineSeconds: 2.5
   noCatLines:
   - No cats today?
   - I'll come back later.
   - Oh, none free right now.
+  noneFreeLines:
+  - Looks like they're all spoken for.
+  - Someone beat me to it!
+  - None free just now? Next time.
+  rentLine: Rent day. That's {0} GP, please.
+  paidLine: All there. See you tomorrow.
+  shortLine: Short today? It'll cost more tomorrow.
+  finalLine: I can't wait any longer. I'm sorry.
   queueTurnSpeed: 240
   maxGoodbyeTime: 2
 --- !u!114 &8702099601593771829
@@ -385,7 +394,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 100
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalPosition.x
@@ -421,7 +430,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 3.05
+      value: 2.79
       objectReference: {fileID: 0}
     - target: {fileID: 6397980694009275103, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -436,11 +445,39 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
       propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6432003776855990663, guid: f622e722058b1f245b2666d07c693d74, type: 3}
