@@ -83,8 +83,9 @@ public class InteractionPromptUI : MonoBehaviour
             lookedAtCat = cat;   // the floating tag shows this cat's traits and worth
 
             // One short row: only what you can DO. Who the cat is lives on the tag above it.
-            string prompt = CareText(cat, true) + Gap + CareText(cat, false) + Gap +
-                            $"{Key(PromptAction.Pet)} Pet";
+            // A resident needs no care, so Feed and Clean are only offered for other cats
+            string care = cat.IsResident ? "" : CareText(cat, true) + Gap + CareText(cat, false) + Gap;
+            string prompt = care + $"{Key(PromptAction.Pet)} Pet";
 
             // A rare cat on hold, or a resident, has a choice to make. A nameless cat can be named.
             if (cat.IsRare && (cat.OnHold || cat.IsResident))

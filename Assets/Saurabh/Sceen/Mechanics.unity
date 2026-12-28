@@ -20833,6 +20833,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 358956148}
     m_Modifications:
+    - target: {fileID: 1998154603645179458, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
+      propertyPath: m_Size.y
+      value: 0.9999999
+      objectReference: {fileID: 0}
+    - target: {fileID: 1998154603645179458, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
+      propertyPath: m_Center.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1998154603645179458, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
+      propertyPath: m_Center.z
+      value: -0
+      objectReference: {fileID: 0}
     - target: {fileID: 6430067183536402183, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
       propertyPath: m_Name
       value: ReceptionDeskTarget
@@ -20841,6 +20853,10 @@ PrefabInstance:
       propertyPath: register
       value: 
       objectReference: {fileID: 8881971905857810045}
+    - target: {fileID: 6648498565523766857, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
+      propertyPath: giftBonus
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 6648498565523766857, guid: cddda915ad405d842a1a1530a332b59d, type: 3}
       propertyPath: dealScreen
       value: 
@@ -21483,7 +21499,7 @@ Transform:
   m_GameObject: {fileID: 8881971905857810044}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0.0000005215406}
-  m_LocalPosition: {x: 0.9163847, y: -0.738523, z: -6.3140697}
+  m_LocalPosition: {x: 0.9163847, y: -0.738523, z: -6.4940696}
   m_LocalScale: {x: 2.5, y: 2.5, z: 2.5}
   m_ConstrainProportionsScale: 0
   m_Children:

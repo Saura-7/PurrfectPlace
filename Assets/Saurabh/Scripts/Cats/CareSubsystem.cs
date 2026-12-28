@@ -99,6 +99,9 @@ public class CareSubsystem : MonoBehaviour
             return false;
         }
 
+        // A resident needs no care: do nothing, quietly, because no prompt offered it
+        if (cat.IsResident) return false;
+
         // Stop before spending any money if this stat is already maxed
         bool canUpgrade = isFeeding ? cat.CanUpgradeFeeding : cat.CanUpgradeCleanliness;
         if (!canUpgrade)
