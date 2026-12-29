@@ -23,7 +23,8 @@ public class InteractionPromptUI : MonoBehaviour
         if (newText != lastText)
         {
             lastText = newText;
-            promptText.text = newText;
+            // The panel lists one control per line: every wide gap between actions becomes a new line
+            promptText.text = newText.Replace(Gap, "\n");
 
             // No prompt = no empty dark box floating in the middle of the screen
             if (promptCard != null) promptCard.SetActive(newText != "");
