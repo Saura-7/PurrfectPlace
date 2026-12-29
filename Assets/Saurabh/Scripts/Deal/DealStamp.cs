@@ -77,6 +77,7 @@ public class DealStamp : MonoBehaviour
         Vector3 above = stampPoint.position + Vector3.up * hoverHeight;
         yield return Move(transform.position, above, 0.25f);          // lift over the papers
         yield return Move(above, stampPoint.position, 0.08f);         // slam down, fast
+        AudioManager.Play(Sfx.Thunk);                                 // heard at the moment of impact
 
         if (inkMark != null)
         {
