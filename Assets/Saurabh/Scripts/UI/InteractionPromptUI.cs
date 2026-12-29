@@ -141,6 +141,10 @@ public class InteractionPromptUI : MonoBehaviour
                  (CashRegister.Instance != null && CashRegister.Instance.IsWaiting)))
                 return "";
 
+            // A grey stamp explains itself instead of offering a click
+            DealStamp stamp = button.GetComponent<DealStamp>();
+            if (stamp != null && stamp.BlockReason != "") return $"Can't approve: {stamp.BlockReason}";
+
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
 
             // The drawer front has no label of its own. It only does something during a payment.

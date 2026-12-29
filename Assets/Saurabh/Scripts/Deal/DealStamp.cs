@@ -11,6 +11,18 @@ public class DealStamp : MonoBehaviour
 
     public UnityEvent onStamped;                        // wired to AcceptDeal or RejectDeal in the Inspector
 
+    [Header("Approve stamp only")]
+    [SerializeField] private bool isApprove;            // tick this on the green stamp
+    [SerializeField] private Renderer[] greyParts;      // the coloured parts of the stamp
+    [SerializeField] private Material greyMaterial;     // worn while approving is impossible
+
+    private Material[] normalMaterials;                 // the colours to go back to
+    private bool isGrey;
+
+    // Why this stamp can't be used right now, or "" when it can
+    public string BlockReason =>
+        isApprove && ReceptionDesk.Instance != null ? ReceptionDesk.Instance.AcceptBlockReason : "";
+
     private Vector3 restPos;
     private Quaternion restRot;
 
@@ -23,6 +35,20 @@ public class DealStamp : MonoBehaviour
         restRot = transform.rotation;
         anyStamping = false;
         if (inkMark != null) inkMark.SetActive(false);
+
+        // sharedMaterial = the material asset itself, so we don't create copies of it
+        normalMaterials = new Material[greyParts != null ? greyParts.Length : 0];
+        for (int i = 0; i < normalMaterials.Length; i++) normalMaterials[i] = greyParts[i].sharedMaterial;
+    }
+
+    private void Update()
+    {
+        bool shouldBeGrey = BlockReason != "";
+        if (shouldBeGrey == isGrey || greyMaterial == null) return;   // only swap when something changed
+
+        isGrey = shouldBeGrey;
+        for (int i = 0; i < normalMaterials.Length; i++)
+            greyParts[i].sharedMaterial = isGrey ? greyMaterial : normalMaterials[i];
     }
 
     // Hooked up to the WorldSpaceUIButton's On Click event in the Inspector
@@ -32,6 +58,15 @@ public class DealStamp : MonoBehaviour
         if (anyStamping || !DealMode.IsOpen) return;
         if (CashRegister.Instance != null && CashRegister.Instance.IsWaiting) return;   // already approved
         if (ReceptionDesk.Instance == null || !ReceptionDesk.Instance.HasOpenDeal) return;   // nothing to stamp yet
+
+        // A grey stamp says why, and nothing else happens: the deal stays on the desk
+        if (BlockReason != "")
+        {
+            MessageUI.Notify($"Can't approve: {BlockReason}", ToastKind.Bad);
+            AudioManager.Play(Sfx.PoliteNo);
+            return;
+        }
+
         StartCoroutine(StampRoutine());
     }
 

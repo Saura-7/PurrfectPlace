@@ -6007,6 +6007,10 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  isApprove: 1
+  greyParts:
+  - {fileID: 771709520}
+  greyMaterial: {fileID: 2100000, guid: 3f2f67883fab88140bf6c801402f2477, type: 2}
 --- !u!114 &771709518
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6436,6 +6440,9 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  isApprove: 0
+  greyParts: []
+  greyMaterial: {fileID: 0}
 --- !u!114 &848674595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8916,7 +8923,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1421868016
 Transform:
   m_ObjectHideFlags: 0
@@ -9538,7 +9545,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1537753329
 Transform:
   m_ObjectHideFlags: 0
@@ -9867,7 +9874,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1650118785
 Transform:
   m_ObjectHideFlags: 0

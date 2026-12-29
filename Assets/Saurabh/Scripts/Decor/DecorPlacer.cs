@@ -249,6 +249,8 @@ public class DecorPlacer : MonoBehaviour
 
     private void Update()
     {
+        if (DevConsole.IsOpen) return;   // typing a command: V, X and clicks are not for move mode
+
         if (item == null)
         {
             // V turns move mode on or off, but not while your hands hold a box

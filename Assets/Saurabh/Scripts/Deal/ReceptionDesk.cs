@@ -296,6 +296,22 @@ public class ReceptionDesk : MonoBehaviour
         landlord.ChangeState(CustomerAI.CustomerState.Leaving);
     }
 
+    // Why Approve can't work right now, or "" when it can. The stamp goes grey while there is a reason.
+    public string AcceptBlockReason
+    {
+        get
+        {
+            // Only buying or taking in a cat can be blocked: it needs a cage and, maybe, money
+            if (!HasOpenDeal || register.IsWaiting) return "";
+            if (currentInteractingCustomer.myType != CustomerAI.CustomerType.Giver) return "";
+
+            if (CageManager.Instance.GetAvailableCage() == null) return "No free cage";
+
+            bool tooPoor = currentDealPrice > 0 && CoreEconomySystem.Instance.GetGP(systemName) < currentDealPrice;
+            return tooPoor ? "Not enough GP" : "";
+        }
+    }
+
     // The green stamp calls this. It decides whether the deal can happen and who pays what.
     public void AcceptDeal()
     {
@@ -309,15 +325,8 @@ public class ReceptionDesk : MonoBehaviour
             return;
         }
 
-        bool noCage = CageManager.Instance.GetAvailableCage() == null;
-        bool tooPoor = currentDealPrice > 0 && CoreEconomySystem.Instance.GetGP(systemName) < currentDealPrice;
-
-        if (noCage || tooPoor)
-        {
-            MessageUI.Notify(noCage ? "No free cage!" : "Not enough GP!", ToastKind.Bad);
-            HandleReject(true);
-            return;
-        }
+        // Safety net: the grey stamp already refuses to fire. The deal stays open either way.
+        if (AcceptBlockReason != "") return;
 
         // A Giver hands over nothing (paid = 0) and is owed the whole price.
         // A free stray has a price of 0, so there is nothing to count.
