@@ -12854,6 +12854,10 @@ PrefabInstance:
       propertyPath: lookInput
       value: 
       objectReference: {fileID: 1136362209}
+    - target: {fileID: 863021803511691968, guid: 2259dec19226f3f4b9319345b6688f35, type: 3}
+      propertyPath: dealLookInput
+      value: 
+      objectReference: {fileID: 6215722}
     - target: {fileID: 1723368190657114881, guid: 2259dec19226f3f4b9319345b6688f35, type: 3}
       propertyPath: crosshair
       value: 
