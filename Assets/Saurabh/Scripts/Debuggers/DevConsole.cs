@@ -363,6 +363,7 @@ public class DevConsole : MonoBehaviour
             blocked.Clear();
             TryBlock(FindFirstObjectByType<PlayerMovement>());
             TryBlock(FindFirstObjectByType<CareSubsystem>());
+            TryBlock(FindFirstObjectByType<PlayerCarry>());        // typing C must not pick up a cat
             TryBlock(FindFirstObjectByType<ReceptionDesk>());
             TryBlock(FindFirstObjectByType<InteractionPromptUI>());
             TryBlock(FindFirstObjectByType<CinemachineInputAxisController>());   // mouse look
