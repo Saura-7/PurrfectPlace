@@ -11,6 +11,7 @@ public class TutorialHighlight : MonoBehaviour
 {
     [Header("When should this object glow?")]
     [SerializeField] private TutorialStep[] steps;        // e.g. Feed + Clean for the cages
+    [SerializeField] private DealGuideStep dealStep;      // first deal only: monitor and stamps = Stamp, register = Count
 
     [Header("The glow")]
     [SerializeField] private GameObject highlightVisual;  // the glow shell (a child of this object)
@@ -96,7 +97,17 @@ public class TutorialHighlight : MonoBehaviour
         float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmount;
         highlightVisual.transform.localScale = baseScale * pulse;
 
-        ApplyDistanceFade();
+        // Desk glows are seen from the chair, so they must not fade when close
+        if (TutorialNote.CurrentDealStep == DealGuideStep.None) ApplyDistanceFade();
+        else ShowFullGlow();
+    }
+
+    // Undoes any earlier distance fade
+    private void ShowFullGlow()
+    {
+        if (glowRenderer == null) return;
+        glowRenderer.enabled = true;
+        if (canFade) glowRenderer.SetPropertyBlock(null);   // null = back to the material's own colour
     }
 
     // 1 = full glow (far away), 0 = invisible (right next to it)
@@ -131,6 +142,10 @@ public class TutorialHighlight : MonoBehaviour
 
     private bool ShouldGlow()
     {
+        // During the first deal, only the object for this part of the deal glows
+        DealGuideStep deal = TutorialNote.CurrentDealStep;
+        if (deal != DealGuideStep.None) return dealStep == deal;
+
         TutorialStep? current = TutorialNote.CurrentStep;
         if (!current.HasValue) return false;
 

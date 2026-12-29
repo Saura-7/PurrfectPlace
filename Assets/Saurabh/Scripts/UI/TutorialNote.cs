@@ -15,11 +15,20 @@ public enum TutorialStep
     CloseShop
 }
 
+// What the FIRST deal of the game is waiting for. None = no guidance needed.
+public enum DealGuideStep
+{
+    None,
+    Stamp,
+    Count
+}
+
 /// <summary>
 /// Day 1 guide. Shows ONE objective line in the corner of the screen, e.g. "Feed your cats [E]  (1/6)".
 /// The same CurrentStep also drives the glow on the target object (see TutorialHighlight),
 /// so the text and the glow always agree.
 /// Other scripts call TutorialNote.Complete(step). It is safe to call even when there is no note.
+/// During the very first deal, the same line walks the player through it: stamp, then count.
 /// </summary>
 public class TutorialNote : MonoBehaviour
 {
@@ -41,6 +50,9 @@ public class TutorialNote : MonoBehaviour
     private TutorialStep? shownStep;
     private bool drewOnce;
 
+    private bool firstDealDone;          // true once any deal has ended (approved or declined)
+    private DealGuideStep shownDeal;     // the deal step we last drew
+
     // ==========================================
     // WHAT THE PLAYER SHOULD DO RIGHT NOW
     // ==========================================
@@ -59,6 +71,22 @@ public class TutorialNote : MonoBehaviour
 
     // True while day 1's guide is still going (even when there's nothing to do this second)
     public static bool IsRunning => instance != null && !instance.finished;
+
+    // Worked out from what is on the desk right now, so pressing Esc or walking away can't break it
+    public static DealGuideStep CurrentDealStep
+    {
+        get
+        {
+            if (instance == null || instance.firstDealDone || !DealMode.IsOpen) return DealGuideStep.None;
+            if (ReceptionDesk.Instance == null || !ReceptionDesk.Instance.HasOpenDeal) return DealGuideStep.None;
+
+            CashRegister register = CashRegister.Instance;
+            if (register == null || !register.IsWaiting) return DealGuideStep.Stamp;
+
+            // Paying the landlord is not a deal with a cat
+            return register.ForRent ? DealGuideStep.None : DealGuideStep.Count;
+        }
+    }
 
     private TutorialStep? FindCurrentStep()
     {
@@ -128,12 +156,15 @@ public class TutorialNote : MonoBehaviour
 
     private void Update()
     {
-        if (finished) return;
+        DealGuideStep deal = CurrentDealStep;
+
+        // Nothing left to show: the checklist is over and no deal line is on screen
+        if (finished && deal == DealGuideStep.None && shownDeal == DealGuideStep.None) return;
 
         // "A customer arrived" and "last call started" don't call us, so we check each frame.
         // Only redraw when the answer actually changed.
         TutorialStep? now = FindCurrentStep();
-        if (!drewOnce || now != shownStep) Redraw();
+        if (!drewOnce || now != shownStep || deal != shownDeal) Redraw();
     }
 
     // ==========================================
@@ -142,7 +173,13 @@ public class TutorialNote : MonoBehaviour
 
     public static void Complete(TutorialStep step)
     {
-        if (instance == null || instance.finished) return;
+        if (instance == null) return;
+
+        // Serve is only reported when a deal ends, so this is the end of the first-deal guide.
+        // It comes before the "finished" check: the first deal may happen after day 1.
+        if (step == TutorialStep.Serve) instance.firstDealDone = true;
+
+        if (instance.finished) return;
         instance.MarkDone(step);
     }
 
@@ -180,14 +217,19 @@ public class TutorialNote : MonoBehaviour
 
     private void Redraw()
     {
-        if (noteText == null || finished) return;
+        if (noteText == null) return;
 
-        TutorialStep? current = FindCurrentStep();
-        bool newStep = drewOnce && current != shownStep;   // a different task than last time
+        TutorialStep? current = finished ? null : FindCurrentStep();
+        DealGuideStep deal = CurrentDealStep;
+        bool newStep = drewOnce && (current != shownStep || deal != shownDeal);   // a different task than last time
         shownStep = current;
+        shownDeal = deal;
         drewOnce = true;
 
-        string text = current.HasValue ? StepLine(current.Value) : WaitingLine();
+        // The first deal takes over the line. Otherwise: the checklist, or nothing once it is over.
+        string text = "";
+        if (deal != DealGuideStep.None) text = DealLine(deal);
+        else if (!finished) text = current.HasValue ? StepLine(current.Value) : WaitingLine();
 
         // No text means nothing useful to say, so hide the panel instead of showing an empty box
         if (notePanel != null) notePanel.SetActive(text != "");
@@ -217,6 +259,18 @@ public class TutorialNote : MonoBehaviour
 
         // Counter: how many are done, plus the one we are on
         return $"<b>{label}</b>  <size=80%>({done.Count + 1}/{totalSteps})</size>";
+    }
+
+    private string DealLine(DealGuideStep step)
+    {
+        if (step == DealGuideStep.Stamp) return "<b>Check the screen, then stamp Approve or Decline</b>";
+
+        CashRegister register = CashRegister.Instance;
+        if (register.ChangeDue == 0) return "<b>Press Space to close the drawer</b>";
+
+        // Paid is 0 when the shop is the one paying (a Giver)
+        string what = register.Paid == 0 ? "their price" : "the change";
+        return $"<b>Count out {what}, then press Space</b>";
     }
 
     // Shown when no step can be done right now
