@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -6,8 +7,8 @@ public class CustomerAI : MonoBehaviour
 {
     private readonly string systemName = "CustomerAI";
 
-    public enum CustomerType { Taker, Giver }
-    public enum CustomerState { Entering, LookingForCat, WalkingToRegister, WaitingAtRegister, Leaving }
+    public enum CustomerType { Taker, Giver, Landlord }
+    public enum CustomerState { Entering, LookingForCat, WalkingToRegister, WaitingAtRegister, Leaving, Browsing }
 
     public CustomerType myType;
     public CustomerState currentState;
@@ -46,6 +47,42 @@ public class CustomerAI : MonoBehaviour
 
     public Transform HomeCage => targetCage;
 
+    // The adopter's customer card (stays null for Givers, visitors and the landlord)
+    public AdopterData Card { get; private set; }
+    private string openingLine;   // chosen once, so they repeat the same line if the deal reopens
+    [SerializeField] private Color keywordColor = new Color32(0xC4, 0x56, 0x1C, 0xFF);   // dark tangerine
+
+    [Header("Visitors (when there is no cat to adopt)")]
+    [SerializeField] private float lookSeconds = 1.5f;    // looks around before speaking
+    [SerializeField] private float afterLineSeconds = 2.5f;   // stays while the bubble is read
+    // Said when no cage holds a cat at all (a resident may still be on show)
+    [SerializeField] private string[] noCatLines =
+    {
+        "No cats up for adoption today?",
+        "The cages are empty. I'll come back later.",
+        "Oh, no one to take home yet.",
+    };
+    // Said when there are cats in cages, but every one is claimed, on hold or being carried
+    [SerializeField] private string[] noneFreeLines =
+    {
+        "Looks like they're all spoken for.",
+        "Someone beat me to it!",
+        "None free just now? Next time.",
+    };
+
+    [Header("Landlord lines ({0} becomes the rent)")]
+    [SerializeField] private string rentLine = "Rent day. That's {0} GP, please.";
+    [SerializeField] private string paidLine = "All there. See you tomorrow.";
+    [SerializeField] private string shortLine = "Short today? It'll cost more tomorrow.";
+    [SerializeField] private string finalLine = "I can't wait any longer. I'm sorry.";
+
+    public string PaidLine => paidLine;
+    public string ShortLine => shortLine;
+    public string FinalLine => finalLine;
+
+    private Transform browseSpot;   // where visitors stand and look around
+    private bool lookingAround;     // makes sure the look-around starts only once
+
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -56,6 +93,8 @@ public class CustomerAI : MonoBehaviour
         if (exitObj != null) exitDoor = exitObj.transform;
         GameObject doorObj = GameObject.Find("DoorChimePoint");
         if (doorObj != null) doorChimePoint = doorObj.transform;
+        GameObject browseObj = GameObject.Find("BrowseSpot");
+        if (browseObj != null) browseSpot = browseObj.transform;
         AskFactor = Random.Range(minAskFactor, maxAskFactor);
     }
 
@@ -77,11 +116,15 @@ public class CustomerAI : MonoBehaviour
             heldCat = CatFactory.Instance.GenerateGiverCat(handHoldPoint);
             heldCat.MoveToHands(handHoldPoint, basketFloor);   // feet on the basket floor
 
-            // A stray was living outside, so it arrives hungry and dirty
+            // A stray was living outside, so it arrives hungry, dirty and without a name
             if (IsStray)
             {
                 heldCat.feedingLevel = 0;
                 heldCat.cleanlinessLevel = 0;
+            }
+            else
+            {
+                heldCat.CatName = NameList.Pick();   // a Giver's cat already has a name
             }
             // Debug.Log($"[SOA {systemName}] Giver initialized with cat '{heldCat.name}'. Joining queue.");
             CustomerQueueManager.Instance.JoinQueue(this);
@@ -98,6 +141,54 @@ public class CustomerAI : MonoBehaviour
             ChangeState(CustomerState.Entering);
         }
     }
+
+    // The spawner calls this for someone who drops in while the shop has no cats.
+    // They are still a Taker, they just never pick up a cat or join the queue.
+    public void InitializeVisitor()
+    {
+        myType = CustomerType.Taker;
+        ChangeState(CustomerState.Browsing);
+    }
+
+    // The spawner calls this at closing time on rent days.
+    // The landlord has no cat: he just walks to the desk and waits.
+    public void InitializeLandlord()
+    {
+        myType = CustomerType.Landlord;
+        CustomerQueueManager.Instance.JoinQueue(this);
+    }
+
+    // The spawner hands each adopter a card
+    public void SetCard(AdopterData card)
+    {
+        Card = card;
+        if (card != null && card.openingLines.Length > 0)
+            openingLine = Highlight(card.openingLines[Random.Range(0, card.openingLines.Length)], card.keyWords);
+    }
+
+    // Wraps every key word in a TextMeshPro colour tag: kids -> <color=#C4561C>kids</color>
+    private string Highlight(string line, string[] words)
+    {
+        string hex = ColorUtility.ToHtmlStringRGB(keywordColor);
+        foreach (string word in words)
+        {
+            if (string.IsNullOrWhiteSpace(word)) continue;   // skip empty entries
+            // IgnoreCase finds "shared flat" inside "Shared flat". $0 means "the text that was found", so its capitals stay.
+            line = Regex.Replace(line, Regex.Escape(word), "<color=#" + hex + ">$0</color>", RegexOptions.IgnoreCase);
+        }
+        return line;
+    }
+
+    // Shows a line in the bubble over this character's head
+    public void Say(string line)
+    {
+        // "true" also searches switched-off children, and the bubble starts switched off
+        SpeechBubble bubble = GetComponentInChildren<SpeechBubble>(true);
+        if (bubble != null) bubble.Show(line);
+    }
+
+    // string.Format puts the number where {0} is written
+    public void SayRent(int due) => Say(string.Format(rentLine, due));
 
     // Listen for "an item was picked up or put down". Always unsubscribe again, or a destroyed customer keeps being called.
     private void OnEnable()
@@ -159,6 +250,13 @@ public class CustomerAI : MonoBehaviour
         }
 
 
+        // Standing in the queue? Turn to face the right way.
+        bool inQueue = currentState == CustomerState.WalkingToRegister || currentState == CustomerState.WaitingAtRegister;
+        bool standing = inQueue && !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+        agent.updateRotation = !standing;   // walking: the agent turns them. Standing: we do.
+        if (standing)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, queueFacing, queueTurnSpeed * Time.deltaTime);
+
         if (currentState == CustomerState.LookingForCat && !targetMoving)
         {
             if (!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance)
@@ -175,6 +273,15 @@ public class CustomerAI : MonoBehaviour
                     // Debug.Log($"[SOA {systemName}] Customer reached register (Spot 0). Waiting for interaction.");
                     ChangeState(CustomerState.WaitingAtRegister);
                 }
+            }
+        }
+        else if (currentState == CustomerState.Browsing)
+        {
+            bool arrived = !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance + 0.1f;
+            if (arrived && !lookingAround)
+            {
+                lookingAround = true;
+                StartCoroutine(LookAroundThenLeave());
             }
         }
         else if (currentState == CustomerState.Leaving)
@@ -214,6 +321,10 @@ public class CustomerAI : MonoBehaviour
                 FindTargetCatToBuy();
                 break;
                 
+            case CustomerState.Browsing:
+                GoBrowsing();
+                break;
+
             case CustomerState.Leaving:
                 agent.avoidancePriority = Random.Range(70, 90); // leaving customers give way to everyone else
                 if (exitDoor != null) agent.SetDestination(exitDoor.position);
@@ -221,8 +332,43 @@ public class CustomerAI : MonoBehaviour
         }
     }
 
-    public void MoveToQueueSpot(Vector3 spotPosition, bool isAtRegister)
+    private void GoBrowsing()
     {
+        if (browseSpot == null)   // no BrowseSpot in the scene: just go home
+        {
+            ChangeState(CustomerState.Leaving);
+            return;
+        }
+
+        // A random step around the spot, so two visitors don't stand inside each other
+        Vector2 random = Random.insideUnitCircle * 0.6f;
+        Vector3 spot = browseSpot.position + new Vector3(random.x, 0f, random.y);
+        if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 2f, NavMesh.AllAreas)) spot = hit.position;
+        agent.SetDestination(spot);
+    }
+
+    private IEnumerator LookAroundThenLeave()
+    {
+        yield return new WaitForSeconds(lookSeconds);
+
+        SpeechBubble bubble = GetComponentInChildren<SpeechBubble>(true);
+        // CatCount is how many cages have a cat. "? :" picks the first list if true, else the second
+        string[] lines = CageManager.Instance.CatCount > 0 ? noneFreeLines : noCatLines;
+
+        if (bubble != null && lines.Length > 0)
+            bubble.Show(lines[Random.Range(0, lines.Length)]);   // one line at random
+
+        yield return new WaitForSeconds(afterLineSeconds);
+        ChangeState(CustomerState.Leaving);
+    }
+
+    private Quaternion queueFacing = Quaternion.identity;     // which way to face in the queue
+    [SerializeField] private float queueTurnSpeed = 240f;     // degrees per second
+
+    public void MoveToQueueSpot(Vector3 spotPosition, bool isAtRegister, Vector3 lookDirection)
+    {
+        lookDirection.y = 0f;   // stay upright, never tilt up or down
+        if (lookDirection != Vector3.zero) queueFacing = Quaternion.LookRotation(lookDirection);
         currentState = CustomerState.WalkingToRegister;
         isAtFrontOfLine = isAtRegister;
         agent.SetDestination(spotPosition);
@@ -242,8 +388,8 @@ public class CustomerAI : MonoBehaviour
     }
     else
     {
-        // Debug.Log($"[SOA {systemName}] No unreserved cats available. Taker leaving store.");
-        ChangeState(CustomerState.Leaving);
+        // Every cat is already claimed: look around and say so, instead of leaving silently
+        ChangeState(CustomerState.Browsing);
     }
 }
 
@@ -287,6 +433,7 @@ public class CustomerAI : MonoBehaviour
         if (heldCat == null || spot == null) return;
         PlaceCat(spot, true);   // feet on the desk
         heldCat.OnDesk = true;
+        Say(openingLine);   // does nothing if there is no line
     }
 
     // The customer picks the cat back up (adopted, or a Giver who was turned down)

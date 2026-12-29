@@ -1,0 +1,11 @@
+{
+  "bugs": [
+    {
+      "match": "on an active agent that has been placed on a NavMesh",
+      "severity": "B",
+      "title": "A customer is not on the NavMesh",
+      "cause": "A customer was spawned or pushed off the walkable floor. Check the spawn point and re-bake the NavMesh.",
+      "workaround": "Close the shop after last call"
+    }
+  ]
+}

@@ -10,7 +10,6 @@ public class PosterCapture : MonoBehaviour
 
     private void Update()
     {
-#if UNITY_EDITOR
         Keyboard k = Keyboard.current;
         if (k == null) return;
 
@@ -26,6 +25,5 @@ public class PosterCapture : MonoBehaviour
             ScreenCapture.CaptureScreenshot(file, superSize);   // renders the frame bigger, then saves it
             Debug.Log($"Poster shot saved: {file}");
         }
-#endif
     }
 }

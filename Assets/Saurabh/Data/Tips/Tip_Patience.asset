@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df9312ad6bf8a0d4cbe83dee4745af68, type: 3}
   m_Name: Tip_Patience
   m_EditorClassIdentifier: Assembly-CSharp::TipData
-  title: Customers are waiting
-  body: From today, the customer at the desk gets impatient. Serve them before the
-    bar runs out, or they leave, and that costs reputation like declining.
+  title: Customer mood
+  body: The bar shows the customer's mood. Serve adopters quickly for a small tip.
+    They will still wait for you.
   icon: {fileID: 0}

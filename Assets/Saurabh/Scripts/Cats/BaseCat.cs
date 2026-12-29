@@ -58,11 +58,32 @@ public class BaseCat : MonoBehaviour
         return new Bounds(transform.position, Vector3.zero);
     }
 
+    // ==========================================
+    // HIDDEN TRAITS
+    // ==========================================
+
+    // Rolled once by CatFactory. Starts as an empty list, so it is never null.
+    public TraitData[] Traits { get; private set; } = new TraitData[0];
+
+    public void SetTraits(TraitData[] traits) => Traits = traits;
+
+    // How many the player has discovered: Average care shows 1, Well-cared or better shows 2.
+    // Care never goes down, so a trait that has appeared never hides again.
+    public int KnownTraits
+    {
+        get
+        {
+            CareTier tier = CareRules.TierOf(TotalCare);
+            int known = tier >= CareTier.WellCared ? 2 : tier >= CareTier.Average ? 1 : 0;
+            return Mathf.Min(known, Traits.Length);   // never more than the cat actually has
+        }
+    }
+
     // RARE CATS (see CatFactory.MakeRare)
     public bool IsRare { get; set; }     // a special cat: worth more, looks different
     public bool OnHold { get; set; }     // rare cats arrive on hold: Takers skip them until YOU decide
     public bool IsResident { get; set; } // kept by the player: lives on a resident spot, needs no care
-    public string CatName { get; set; } = "";   // only residents get named (empty = no name)
+    public string CatName { get; set; } = "";   // empty = not named yet (strays arrive like this)
 
     // "Biscuit" for a named cat, otherwise e.g. "The lazy one"
     public string DisplayName

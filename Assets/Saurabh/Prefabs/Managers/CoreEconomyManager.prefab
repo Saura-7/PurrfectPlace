@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3104665877280241868}
   - component: {fileID: 6070466686597268002}
-  - component: {fileID: 8034789843518872878}
   - component: {fileID: 4813816894081826460}
   m_Layer: 0
   m_Name: CoreEconomyManager
@@ -48,22 +47,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CoreEconomySystem
   currentGP: 60
   reputation: 0
---- !u!114 &8034789843518872878
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1236690326399330605}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b3fb18f2984daf41bf5d731d15ba4fa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ReputationLevels
-  trustedAt: 150
-  belovedAt: 400
-  trustedDonation: 5
-  belovedDonation: 10
 --- !u!114 &4813816894081826460
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76,8 +59,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9047f8bf30fb5d4cb0b3c36797548bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CareRules
-  baseValue: 30
-  valuePerPoint: 15
+  baseValue: 20
+  valuePerPoint: 13
   rareValueMultiplier: 2
   firstLevelCost: 5
   costStepPerLevel: 3

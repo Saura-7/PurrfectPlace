@@ -23,7 +23,8 @@ public class InteractionPromptUI : MonoBehaviour
         if (newText != lastText)
         {
             lastText = newText;
-            promptText.text = newText;
+            // The panel lists one control per line: every wide gap between actions becomes a new line
+            promptText.text = newText.Replace(Gap, "\n");
 
             // No prompt = no empty dark box floating in the middle of the screen
             if (promptCard != null) promptCard.SetActive(newText != "");
@@ -76,30 +77,28 @@ public class InteractionPromptUI : MonoBehaviour
         if (cat != null && cat.OnDesk && hit.distance <= deskDistance)
         {
             lookedAtCat = cat;
-            return $"Accept or Reject on the screen [{InputPrompts.Get(PromptAction.Click)}]";
+            return "Stamp Approve or Decline";
         }
         if (cat != null && hit.distance <= catDistance && !cat.IsHeldByCustomer)
         {
             lookedAtCat = cat;   // the floating tag shows this cat's traits and worth
 
-            string feed = InputPrompts.Get(PromptAction.Feed);
-            string clean = InputPrompts.Get(PromptAction.Clean);
+            // One short row: only what you can DO. Who the cat is lives on the tag above it.
+            // A resident needs no care, so Feed and Clean are only offered for other cats
+            string care = cat.IsResident ? "" : CareText(cat, true) + Gap + CareText(cat, false) + Gap;
+            string prompt = care + $"{Key(PromptAction.Pet)} Pet";
 
-            // The screen prompt shows what you can DO: key, level, and the price of the next level
-            string pet = InputPrompts.Get(PromptAction.Pet);
-            string options = InputPrompts.Get(PromptAction.CatOptions);
+            // A rare cat on hold, or a resident, has a choice to make. A nameless cat can be named.
+            if (cat.IsRare && (cat.OnHold || cat.IsResident))
+                prompt += Gap + $"{Key(PromptAction.CatOptions)} Options";
+            else if (string.IsNullOrEmpty(cat.CatName))
+                prompt += Gap + $"{Key(PromptAction.CatOptions)} Name";
 
-                        // A rare cat on hold, or a resident: one more short key on the SAME line (the tag explains why)
-            string decide = cat.IsRare && (cat.OnHold || cat.IsResident) ? $"     Options [{options}]" : "";
-            string name = cat.IsResident ? $"{cat.CatName}     " : "";   // residents are greeted by name
+            // Only cats sitting in a cage can be carried (residents can't yet)
+            if (CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null)
+                prompt += Gap + $"{Key(PromptAction.Carry)} Pick up";
 
-            // A second line, only for cats sitting in a cage (residents can't be carried yet)
-            string pickUp = CageManager.Instance != null && CageManager.Instance.CageOf(cat) != null
-                ? $"\nPick up [{InputPrompts.Get(PromptAction.Carry)}]" : "";
-
-            return name + $"Feed [hold {feed}] {cat.feedingLevel}/{BaseCat.MaxLevel}{CostText(cat, true)}     " +
-                   $"Clean [hold {clean}] {cat.cleanlinessLevel}/{BaseCat.MaxLevel}{CostText(cat, false)}     " +
-                   $"Pet [{pet}]" + decide + pickUp;
+            return prompt;
         }
 
         // Looking at a delivery box on the floor
@@ -121,13 +120,38 @@ public class InteractionPromptUI : MonoBehaviour
             return $"Use computer [{InputPrompts.Get(PromptAction.Click)}]";
         }
 
-        // 2. Looking at an Accept / Reject button
+        // Standing up and looking at a stamp or the register: clicking takes the seat
+        if (!DealMode.IsOpen && hit.distance <= deskDistance && ReceptionDesk.IsDeskControl(hit.collider))
+        {
+            bool inPlace = DealMode.Instance != null && DealMode.Instance.PlayerInPlace();
+            return inPlace
+                ? $"Sit at desk [{InputPrompts.Get(PromptAction.Click)}]"
+                : "Stand behind the desk";
+        }
+
+        // 2. Looking at a button: stamps, money slots, the drawer
         WorldSpaceUIButton button = hit.collider.GetComponent<WorldSpaceUIButton>();
         if (hit.distance <= deskDistance && button != null)
         {
             // Use the button's own label as the verb: "Approve [Click]", "Decline [Click]".
             // The prompt then says exactly what the click will do, not just "Choose".
+            // No deal on the desk, or money already being counted: the stamps do nothing
+            if (button.GetComponent<DealStamp>() != null &&
+                (ReceptionDesk.Instance == null || !ReceptionDesk.Instance.HasOpenDeal ||
+                 (CashRegister.Instance != null && CashRegister.Instance.IsWaiting)))
+                return "";
+
+            // A grey stamp explains itself instead of offering a click
+            DealStamp stamp = button.GetComponent<DealStamp>();
+            if (stamp != null && stamp.BlockReason != "") return $"Can't approve: {stamp.BlockReason}";
+
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+
+            // The drawer front has no label of its own. It only does something during a payment.
+            CashRegister register = button.GetComponentInParent<CashRegister>();
+            if (register != null && (label == null || label.text == ""))
+                return register.IsWaiting ? $"Close drawer [{InputPrompts.Get(PromptAction.Click)}]" : "";
+
             string verb = label != null && label.text != "" ? TitleCase(label.text) : "Choose";
             return $"{verb} [{InputPrompts.Get(PromptAction.Click)}]";
         }
@@ -150,8 +174,12 @@ public class InteractionPromptUI : MonoBehaviour
             bool customerWaiting = CustomerQueueManager.Instance != null
                                    && CustomerQueueManager.Instance.GetCurrentCustomerAtDesk() != null;
 
-            return customerWaiting
-                ? $"Serve customer [{InputPrompts.Get(PromptAction.CompleteDeal)}]"
+            if (customerWaiting) return $"Serve customer [{InputPrompts.Get(PromptAction.CompleteDeal)}]";
+            if (DealMode.IsOpen) return "";   // already sitting, nothing to say
+
+            bool behindDesk = DealMode.Instance != null && DealMode.Instance.PlayerInPlace();
+            return behindDesk
+                ? $"Sit at desk [{InputPrompts.Get(PromptAction.CompleteDeal)}]"
                 : "No customer waiting";
         }
 
@@ -165,12 +193,19 @@ public class InteractionPromptUI : MonoBehaviour
         return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
     }
 
-    // " (-8 GP)" for the next level, or " (max)" when the stat is full.
-    // The minus sign matches the rest of the game: minus = money you spend.
-    private string CostText(BaseCat cat, bool feeding)
+    private const string Gap = "     ";   // the space between two actions
+
+    // "[Q]" in bold, using the player's real key
+    private static string Key(PromptAction action) => $"<b>[{InputPrompts.Get(action)}]</b>";
+
+    // "[Hold Q] Feed 8 GP", or "Fully fed" when there is nothing left to buy
+    private static string CareText(BaseCat cat, bool feeding)
     {
         bool canUpgrade = feeding ? cat.CanUpgradeFeeding : cat.CanUpgradeCleanliness;
-        if (!canUpgrade) return " (max)";
-        return $" (-{CareRules.NextCost(cat, feeding)} GP)";
+        if (!canUpgrade) return feeding ? "Fully fed" : "Fully clean";
+
+        string key = InputPrompts.Get(feeding ? PromptAction.Feed : PromptAction.Clean);
+        string verb = feeding ? "Feed" : "Clean";
+        return $"<b>[Hold {key}]</b> {verb} {CareRules.NextCost(cat, feeding)} GP";
     }
 }

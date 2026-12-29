@@ -57,9 +57,9 @@ public class RentSystem : MonoBehaviour
     // The line shown on screen during the day
     public string GetRentLabel(int day)
     {
-        if (!IsRentDay(day)) return $"Rent starts on day {firstRentDay}";
-        if (lateFeeOwed > 0) return $"Rent due when you close: {RentDue(day)} GP (includes late fee)";
-        return $"Rent due when you close: {RentDue(day)} GP";
+        if (!IsRentDay(day)) return "";   // nothing to pay yet, so say nothing
+        if (lateFeeOwed > 0) return $"Rent at closing: {RentDue(day)} GP (late fee)";
+        return $"Rent at closing: {RentDue(day)} GP";
     }
 
     // ==========================================

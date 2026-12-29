@@ -151,24 +151,32 @@ public class CageManager : MonoBehaviour
     
     }
 
-    // UPDATED: Finds an occupied cage that is NOT already reserved by another Taker
+    // Picks ONE cat at random from every cage no other Taker has claimed, and reserves it.
+    // (Taking the first match instead meant some cats were almost never chosen.)
     public KeyValuePair<Transform, BaseCat>? ReserveUnclaimedCatCage()
     {
+        // Step 1: make a list of every cat that can be taken right now
+        List<KeyValuePair<Transform, BaseCat>> choices = new List<KeyValuePair<Transform, BaseCat>>();
+
         foreach (var pair in occupiedCages)
         {
             Transform cage = pair.Key;
             BaseCat cat = pair.Value;
 
-            // Check that the cage has a cat AND is not reserved by another Taker
+            // The cage has a cat, it isn't on hold, claimed, or in the player's hands
             if (cat != null && !cat.OnHold && !reservedCages.Contains(cage) && !liftedCages.Contains(cage))
-            {
-                reservedCages.Add(cage); // Instantly reserve this cage for the caller
-                // Debug.Log($"[SOA {systemName}] Cage '{cage.name}' reserved for incoming Taker.");
-                SOALogger.LogState("CageManager", SOALogger.Colors.Cage, "RESERVE", $"Cage '{cage.name}' reserved for incoming Taker.");
-                return pair;
-            }
+                choices.Add(pair);
         }
-        return null; // No unreserved cats available
+
+        if (choices.Count == 0) return null;   // no unreserved cats available
+
+        // Step 2: pick one. For whole numbers, Random.Range never returns the top value,
+        // so this gives 0 up to Count - 1, which are exactly the positions in the list.
+        KeyValuePair<Transform, BaseCat> pick = choices[Random.Range(0, choices.Count)];
+
+        reservedCages.Add(pick.Key);   // reserve at once, so no other Taker can choose it
+        SOALogger.LogState("CageManager", SOALogger.Colors.Cage, "RESERVE", $"Cage '{pick.Key.name}' reserved for incoming Taker.");
+        return pick;
     }
 
     // NEW: Unreserves a cage if a Taker leaves or cancels their walk to the cage

@@ -8,11 +8,13 @@ using TMPro;
 ///
 /// Layout (top to bottom):
 ///   [ HEADER bar: kind of deal, coloured ]
-///   traits · care tier
+///   customer name            (adoptions only)
+///   (Life tag) (Wish tag)    (adoptions only)
+///   cat name · personality · care tier
+///   (trait) (trait)
 ///   YOU GET / YOU PAY
 ///   BIG NUMBER
-///   details (where the number comes from, can you afford it)
-///   [ ACCEPT verb ]  [ DECLINE ]  + the cost of declining
+///   details (worth, can you afford it)
 ///
 /// When there is no deal, the screen stays ON and shows a small idle message instead.
 /// Put this script on the screen background (MonitorPanel), which is always on:
@@ -32,9 +34,22 @@ public class DealScreen : MonoBehaviour
     [SerializeField] private TextMeshProUGUI headerTitle;  // "ADOPTION"
     [SerializeField] private TextMeshProUGUI headerNote;   // "Customer wants this cat"
 
+    [Header("The customer (adoptions only)")]
+    [SerializeField] private GameObject[] customerParts;   // shown only for adoptions: name, tag row, divider
+    [SerializeField] private TextMeshProUGUI customerName; // "Cem · Busy professional"
+    [SerializeField] private Image lifeChip;
+    [SerializeField] private TextMeshProUGUI lifeLabel;
+    [SerializeField] private Image wishChip;
+    [SerializeField] private TextMeshProUGUI wishLabel;
+    [SerializeField] private Color lifeChipColor = new Color32(0x7A, 0x6E, 0x66, 0xFF);   // warm gray
+
     [Header("The cat")]
-    [SerializeField] private TextMeshProUGUI traitsText;   // "Calico · Normal · Playful"
-    [SerializeField] private TextMeshProUGUI careText;     // "Well-cared  Feed 4/6 · Clean 4/6"
+    [SerializeField] private TextMeshProUGUI traitsText;   // "Noodle · Playful · Neglected"
+    [SerializeField] private TextMeshProUGUI careText;     // only used on rent day
+    [SerializeField] private GameObject traitRow;          // the object holding the two trait chips
+    [SerializeField] private Image[] traitChips;           // two chips
+    [SerializeField] private TextMeshProUGUI[] traitLabels; // the text inside each, same order
+    [SerializeField] private Color unknownChipColor = new Color32(0xB5, 0xAD, 0xA5, 0xFF);   // light gray
 
     [Header("The money")]
     [SerializeField] private TextMeshProUGUI amountLabel;  // "YOU GET" / "YOU PAY"
@@ -51,7 +66,6 @@ public class DealScreen : MonoBehaviour
     [SerializeField] private Color strayColor    = new Color32(0x9A, 0x94, 0x8A, 0xFF);   // gray
     [SerializeField] private Color gainColor     = new Color32(0x3F, 0xA2, 0x8C, 0xFF);   // green: money in
     [SerializeField] private Color costColor     = new Color32(0xE8, 0x83, 0x6A, 0xFF);   // coral: money out / a problem
-    [SerializeField] private Color repColor      = new Color32(0xE8, 0x83, 0xA6, 0xFF);   // pink: reputation
 
     // ==========================================
     // IDLE SCREEN
@@ -89,43 +103,55 @@ public class DealScreen : MonoBehaviour
     // ==========================================
 
     /// <summary>A Taker wants to adopt one of your cats.</summary>
-    public void ShowAdoption(BaseCat cat, int fee, int donation, int rep, int declineRep)
+    public void ShowAdoption(BaseCat cat, int fee, AdopterData card)
     {
         SetHeader("ADOPTION", "Customer wants this cat", adoptionColor);
+        SetCustomer(card);
         SetCat(cat);
 
-        int total = fee + donation;
-        SetAmount("YOU GET", $"+{total} GP", gainColor);
+        SetAmount("YOU GET", $"+{fee} GP", gainColor);
+        SetDetails("");
 
-        // Where the total comes from, then the reputation on its own line
-        string details = donation > 0 ? $"Fee {fee} · Donation {donation}" : $"Adoption fee {fee}";
-        if (rep > 0) details += $"\n<color={Hex(repColor)}><b>+{rep} reputation</b></color>";
-        detailText.text = details;
-
-        SetButtons("APPROVE", declineRep);
+        SetButtons("APPROVE");
     }
 
     /// <summary>A Giver wants to sell you a cat.</summary>
-    public void ShowPurchase(BaseCat cat, int price, int worth, int gp, int freeCages, int declineRep)
+    public void ShowPurchase(BaseCat cat, int price, int worth, int gp, int freeCages)
     {
         SetHeader("BUY A CAT", "Giver is selling", buyColor);
+        SetCustomer(null);
         SetCat(cat);
         SetAmount("YOU PAY", $"-{price} GP", costColor);
 
         // Show both numbers and let the player compare. We never say "good deal" or "bad deal".
-        detailText.text = $"Worth now: about {worth} GP\n{CanYouLine(gp, price, freeCages)}";
+        SetDetails($"Worth now: about {worth} GP\n{CanYouLine(gp, price, freeCages)}");
 
-        SetButtons("BUY", declineRep);
+        SetButtons("BUY");
     }
 
     /// <summary>Someone found a stray outside and gives it to you for free.</summary>
-    public void ShowStray(BaseCat cat, int gp, int freeCages, int declineRep)
+    public void ShowStray(BaseCat cat, int gp, int freeCages)
     {
         SetHeader("STRAY FOUND", "Found outside", strayColor);
+        SetCustomer(null);
         SetCat(cat);
         SetAmount("YOU PAY", "Free", gainColor);
-        detailText.text = $"Arrives hungry and dirty\n{CanYouLine(gp, 0, freeCages)}";
-        SetButtons("TAKE IN", declineRep);
+        SetDetails($"Arrives hungry and dirty\n{CanYouLine(gp, 0, freeCages)}");
+        SetButtons("TAKE IN");
+    }
+
+    /// <summary>The landlord wants the rent. There is no cat, so those lines say something else.</summary>
+    public void ShowRent(int due, int gp)
+    {
+        SetHeader("RENT", "Landlord is here", strayColor);
+        SetCustomer(null);
+        traitRow.SetActive(false);
+        traitsText.text = "Shop rent";
+        careText.gameObject.SetActive(true);
+        careText.text = "Count it out from the register";
+        SetAmount("YOU PAY", $"-{due} GP", costColor);
+        SetDetails($"You have {gp} GP");
+        SetButtons("PAY");
     }
 
     // ==========================================
@@ -139,13 +165,51 @@ public class DealScreen : MonoBehaviour
         headerBar.color = color;
     }
 
+    // Fills in the customer's name and tags. With no card (Givers, rent) those parts are hidden.
+    private void SetCustomer(AdopterData card)
+    {
+        foreach (GameObject part in customerParts) part.SetActive(card != null);
+        if (card == null) return;
+
+        customerName.text = $"<b>{card.displayName}</b> · {card.archetype}";
+        lifeLabel.text = card.lifeTag;
+        lifeChip.color = lifeChipColor;
+        wishLabel.text = card.wishTag;
+        // The wish chip wears the colour of the trait they love, so a good match is easy to spot
+        wishChip.color = card.loves != null ? card.loves.color : lifeChipColor;
+    }
+
     private void SetCat(BaseCat cat)
     {
         string rare = cat.IsRare ? "<color=#E9A23B><b>RARE</b></color> · " : "";
         if (!string.IsNullOrEmpty(cat.CatName)) rare = $"<b>{cat.CatName}</b> · " + rare;   // a former resident keeps its name
-        traitsText.text = $"{rare}{cat.Pattern} · {cat.Body} · {cat.Behavior}";
-        careText.text = $"<b>{CareRules.ColoredName(CareRules.TierOf(cat.TotalCare))}</b>   " +
-                        $"Feed {cat.feedingLevel}/{BaseCat.MaxLevel} · Clean {cat.cleanlinessLevel}/{BaseCat.MaxLevel}";
+        traitsText.text = $"{rare}{cat.Behavior} · {CareRules.ColoredName(CareRules.TierOf(cat.TotalCare))}";
+        careText.gameObject.SetActive(false);
+        DrawTraits(cat);
+    }
+
+    // A known trait shows its name and colour. An unknown one shows a gray "?".
+    private void DrawTraits(BaseCat cat)
+    {
+        traitRow.SetActive(cat.Traits.Length > 0);
+
+        for (int i = 0; i < traitChips.Length; i++)
+        {
+            bool exists = i < cat.Traits.Length;
+            traitChips[i].gameObject.SetActive(exists);
+            if (!exists) continue;
+
+            bool known = i < cat.KnownTraits;
+            traitLabels[i].text = known ? cat.Traits[i].traitName : "?";
+            traitChips[i].color = known ? cat.Traits[i].color : unknownChipColor;
+        }
+    }
+
+    // An empty details line is switched off, so it doesn't leave a gap
+    private void SetDetails(string details)
+    {
+        detailText.gameObject.SetActive(details != "");
+        detailText.text = details;
     }
 
     private void SetAmount(string label, string amount, Color color)
@@ -155,10 +219,11 @@ public class DealScreen : MonoBehaviour
         amountText.color = color;
     }
 
-    private void SetButtons(string acceptVerb, int declineRep)
+    private void SetButtons(string acceptVerb)
     {
-        acceptLabel.text = acceptVerb;
-        declineNote.text = declineRep > 0 ? $"-{declineRep} reputation" : "";
+        // The buttons are gone for now, so these labels may not exist. Skip them if so.
+        if (acceptLabel != null) acceptLabel.text = acceptVerb;
+        if (declineNote != null) declineNote.text = "";   // saying no costs nothing
     }
 
     // "You have 160 GP · 1 free cage", with any problem in coral, so the player sees it BEFORE pressing Buy

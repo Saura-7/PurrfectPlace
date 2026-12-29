@@ -99,6 +99,9 @@ public class CareSubsystem : MonoBehaviour
             return false;
         }
 
+        // A resident needs no care: do nothing, quietly, because no prompt offered it
+        if (cat.IsResident) return false;
+
         // Stop before spending any money if this stat is already maxed
         bool canUpgrade = isFeeding ? cat.CanUpgradeFeeding : cat.CanUpgradeCleanliness;
         if (!canUpgrade)
@@ -174,7 +177,7 @@ public class CareSubsystem : MonoBehaviour
         }
     }
 
-    // F on a rare cat (on hold or a resident): open the keep / adopt panel
+    // F on a cat: name or rename it. A rare cat on hold, or a resident, also gets keep / adopt.
     private void TryOpenCatOptions()
     {
         if (Camera.main == null) return;
@@ -183,8 +186,7 @@ public class CareSubsystem : MonoBehaviour
         if (!Physics.Raycast(ray, out RaycastHit hit, maxInteractionDistance)) return;
 
         BaseCat cat = hit.collider.GetComponent<BaseCat>();
-        if (cat == null || cat.IsHeldByCustomer || !cat.IsRare) return;
-        if (!cat.OnHold && !cat.IsResident) return;   // already up for adoption: nothing to decide
+        if (cat == null || cat.IsHeldByCustomer) return;
 
         RareCatPanel.Open(cat);
     }
@@ -222,10 +224,19 @@ public class CareSubsystem : MonoBehaviour
 
         CareTier tierBefore = CareRules.TierOf(clickedCat.TotalCare);   // remember the tier BEFORE the upgrade
 
+        int knownBefore = clickedCat.KnownTraits;
+
         if (isFeeding) clickedCat.UpgradeFeeding();
         else clickedCat.UpgradeCleanliness();
 
         ShowCarePopup(clickedCat, careCost, tierBefore);
+
+        // Did this care uncover something new?
+        if (clickedCat.KnownTraits > knownBefore)
+        {
+            TraitData found = clickedCat.Traits[clickedCat.KnownTraits - 1];   // lists count from 0
+            MessageUI.Notify($"{clickedCat.DisplayName}: new trait, {found.traitName}! {found.revealLine}", ToastKind.Heart);
+        }
 
         clickedCat.PlayInteractAnimation();
         if (clickedCat.TryGetComponent(out CatReaction reaction)) reaction.Play(isFeeding);

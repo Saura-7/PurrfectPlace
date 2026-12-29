@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,54 +15,39 @@ public class ReceptionDesk : MonoBehaviour
     [Header("UI References")]
     public GameObject dealUIPanel; 
     [SerializeField] private DealScreen dealScreen;   // draws the deal on the monitor (header, big number, buttons)
+    [SerializeField] private CashRegister register;
+
+    [Header("Customers present on their own (while you sit at the desk)")]
+    [SerializeField] private float presentDelay = 0.6f;   // short pause before the cat lands on the desk
+    private float presentTimer;
+
+    [Header("Landlord")]
+    [SerializeField] private float unpaidWait = 4f;   // how long he stands at the desk when you can't pay
+    private bool landlordWaiting;                     // true during that wait, so he can't be served again
+
+    // True while a deal is on the desk, waiting for your stamp or money
+    public bool HasOpenDeal => currentInteractingCustomer != null && dealUIPanel.activeSelf;
+
+    private void Start()     => register.Finished += CompleteDeal;
+    private void OnDestroy() => register.Finished -= CompleteDeal;    
 
     private InputSystem_Actions inputActions;
     private InputAction CompleteDealAction;
 
     private CustomerAI currentInteractingCustomer;
     private int currentDealPrice;
+    private int currentGift;    // a surprise bonus that arrives tomorrow, if the match goes well
+    [SerializeField, Range(0f, 1f)] private float giftBonus = 0.4f;   // 0.4 = the gift is an extra 40% of the price
 
-    [Header("Reputation from deals")]
-    // Care tiers and their adoption reputation moved to CareRules (one place for every care number)
-    [SerializeField] private int giverRescueRep = 3;         // reputation for taking in a Giver's cat
-    // [SerializeField] private int missedDealRep = 1;          // reputation LOST when the shop cannot complete a deal
-    [SerializeField] private int noDealRep = 3;              // reputation LOST for every "no", chosen or forced
+    // Care tiers moved to CareRules (one place for every care number)
     [SerializeField] private TipData rareCatTip;             // shown the first time a rare cat lands on the desk
     // One desk in the shop, so other scripts (like CustomerPatience) can reach it
     public static ReceptionDesk Instance { get; private set; }
-
+    
+    
     private void Awake()
     {
         Instance = this;
-    }
-
-    // True while this customer's deal is up on the monitor (the player is serving them)
-    public bool IsServing(CustomerAI customer)
-    {
-        return customer != null && customer == currentInteractingCustomer && dealUIPanel.activeSelf;
-    }
-
-    [SerializeField] private float attendRange = 4f;   // metres from the desk that still count as "serving"
-
-    // Serving AND still standing at the desk. Opening a deal and walking away
-    // no longer freezes the customer's patience (that was a loophole).
-    public bool IsAttending(CustomerAI customer)
-    {
-        if (!IsServing(customer)) return false;
-
-        Camera cam = Camera.main;
-        if (cam == null || deskCatSpot == null) return true;   // can't measure: be kind to the player
-
-        return Vector3.Distance(cam.transform.position, deskCatSpot.position) <= attendRange;
-    }
-
-    // Called by CustomerPatience when the customer at the desk gives up and leaves.
-    // It works exactly like a missed deal: the cat goes home (or back to its cage), −3 reputation.
-    public void CustomerWalkedOut(CustomerAI customer)
-    {
-        if (customer != CustomerQueueManager.Instance.GetCurrentCustomerAtDesk()) return;
-        currentInteractingCustomer = customer;
-        HandleReject(true, walkedOut: true);
     }
 
     private void OnEnable()
@@ -84,6 +70,28 @@ public class ReceptionDesk : MonoBehaviour
         {
             OnInteractPressed();
         }
+
+        PresentWaitingCustomer();
+    }
+
+    // Seated, nothing on the desk and someone waiting? Then their deal opens by itself.
+    private void PresentWaitingCustomer()
+    {
+        CustomerAI waiting = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
+
+        bool ready = DealMode.IsOpen && !HasOpenDeal && !landlordWaiting && waiting != null && !waiting.IsSayingGoodbye;
+        if (!ready)
+        {
+            presentTimer = 0f;   // start the pause again next time
+            return;
+        }
+
+        // Time.deltaTime is 0 while paused, so nothing opens behind the pause menu
+        presentTimer += Time.deltaTime;
+        if (presentTimer < presentDelay) return;
+
+        presentTimer = 0f;
+        ProcessTransaction();
     }
 
     private void OnInteractPressed()
@@ -106,7 +114,15 @@ public class ReceptionDesk : MonoBehaviour
                 return;
             }
 
-            // 1. A world-space button (Accept / Reject, the sign)
+            // A stamp or the register, clicked while standing up: sit down first.
+            // The click only takes the seat, so nothing gets stamped by accident.
+            if (!DealMode.IsOpen && IsDeskControl(hit.collider))
+            {
+                ProcessTransaction();
+                return;
+            }
+
+            // 1. A world-space button (stamps, money slots, the drawer, the sign)
             WorldSpaceUIButton uiButton = hit.collider.GetComponent<WorldSpaceUIButton>();
             if (uiButton != null)
             {
@@ -131,10 +147,36 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
+    // True if this collider is one of the stamps, or any part of the cash register
+    public static bool IsDeskControl(Collider hit)
+    {
+        return hit.GetComponentInParent<DealStamp>() != null || hit.GetComponentInParent<CashRegister>() != null;
+    }
+
     private void ProcessTransaction()
     {
+        // You must stand at the desk spot to serve. Already in deal mode? Then you're in place.
+        if (DealMode.Instance != null && !DealMode.IsOpen && !DealMode.Instance.PlayerInPlace())
+        {
+            MessageUI.Notify("Stand behind the desk to serve customers", ToastKind.Bad);
+            return;
+        }
         currentInteractingCustomer = CustomerQueueManager.Instance.GetCurrentCustomerAtDesk();
-        if (currentInteractingCustomer != null && currentInteractingCustomer.IsSayingGoodbye) return;   // already adopted, just leaving
+        // Nobody to serve (empty desk, or they're just saying goodbye): sit down anyway
+        if (currentInteractingCustomer == null || currentInteractingCustomer.IsSayingGoodbye)
+        {
+            currentInteractingCustomer = null;
+            if (DealMode.Instance != null) DealMode.Instance.Enter();
+            return;
+        }
+
+        // The landlord has no cat, so his "deal" is handled on its own
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+        {
+            PresentRent();
+            return;
+        }
+
         bool panelWasOpen = dealUIPanel.activeSelf;   // clicking again shouldn't replay the animation
 
         if (currentInteractingCustomer != null && currentInteractingCustomer.heldCat != null)
@@ -146,10 +188,14 @@ public class ReceptionDesk : MonoBehaviour
 
             if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
             {
-                currentDealPrice = cat.CalculateFinalPrice();
-                int donation = ReputationLevels.Donation;
-                int rep = CareRules.ReputationFor(cat.TotalCare);
-                dealScreen.ShowAdoption(cat, currentDealPrice, donation, rep, noDealRep);
+                currentDealPrice = cat.CalculateFinalPrice();   // paid in full at the desk
+                AdopterData card = currentInteractingCustomer.Card;
+
+                // The gift is extra money, and a secret until the morning news. A red flag never sends one.
+                bool givesGift = card != null && card.kind != AdopterKind.RedFlag;
+                currentGift = givesGift ? Mathf.RoundToInt(currentDealPrice * giftBonus) : 0;
+
+                dealScreen.ShowAdoption(cat, currentDealPrice, card);
             }
             else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
             {
@@ -161,20 +207,22 @@ public class ReceptionDesk : MonoBehaviour
                 {
                     // A stray finder asks for nothing
                     currentDealPrice = 0;
-                    dealScreen.ShowStray(cat, gp, freeCages, noDealRep);
+                    dealScreen.ShowStray(cat, gp, freeCages);
                 }
                 else
                 {
                     // What the cat is really worth, and what this Giver asks for it
                     int catValue = cat.CalculateFinalPrice();
                     currentDealPrice = Mathf.Max(10, Mathf.RoundToInt(catValue * currentInteractingCustomer.AskFactor));
-                    dealScreen.ShowPurchase(cat, currentDealPrice, catValue, gp, freeCages, noDealRep);
+                    dealScreen.ShowPurchase(cat, currentDealPrice, catValue, gp, freeCages);
                 }
             }
 
             // Both kinds of customer set the cat down on the desk while you decide
             currentInteractingCustomer.PutCatOnDesk(deskCatSpot);
-
+            
+            if (DealMode.Instance != null) DealMode.Instance.Enter();
+            
             if (!panelWasOpen)
             {
                 Juice.PopIn(dealUIPanel.transform, 0.25f);                    // the deal screen pops open
@@ -192,11 +240,131 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
+    // The landlord at the desk: ask for the rent and open the register
+    private void PresentRent()
+    {
+        if (landlordWaiting) return;   // he has already had his answer
+
+        CustomerAI landlord = currentInteractingCustomer;
+        if (DealMode.Instance != null) DealMode.Instance.Enter();
+        if (register.IsWaiting) return;   // already counting: don't empty the pile
+
+        int due = DayManager.Instance.RentDueToday;
+        int gp = CoreEconomySystem.Instance.GetGP(systemName);
+
+        // Not enough money: nothing to count. He says so, waits a moment, then leaves.
+        if (gp < due)
+        {
+            bool shopCloses = DayManager.Instance.SettleRentNow();
+            landlord.Say(shopCloses ? landlord.FinalLine : landlord.ShortLine);
+            MessageUI.Notify($"Rent not paid: you have {gp} of {due} GP", ToastKind.Bad);
+            AudioManager.Play(Sfx.PoliteNo);
+            StartCoroutine(LandlordWaitsThenLeaves());
+            return;
+        }
+
+        currentDealPrice = due;
+        dealUIPanel.SetActive(true);
+        dealScreen.ShowRent(due, gp);
+        Juice.PopIn(dealUIPanel.transform, 0.25f);
+        landlord.SayRent(due);
+
+        // Same as paying a Giver: nothing handed to us, the whole amount is owed
+        register.BeginPayment(due, 0, due, true);
+    }
+
+    // A coroutine can pause in the middle (yield) while the rest of the game keeps running
+    private IEnumerator LandlordWaitsThenLeaves()
+    {
+        landlordWaiting = true;
+        yield return new WaitForSeconds(unpaidWait);
+        landlordWaiting = false;
+
+        // He may already be gone, for example if the day was ended during the wait
+        if (currentInteractingCustomer != null &&
+            currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+            SendLandlordHome();
+    }
+
+    // Closes the rent screen and sends him out of the door
+    private void SendLandlordHome()
+    {
+        CustomerAI landlord = currentInteractingCustomer;
+        currentInteractingCustomer = null;
+        dealUIPanel.SetActive(false);
+        CustomerQueueManager.Instance.AdvanceQueue();
+        landlord.ChangeState(CustomerAI.CustomerState.Leaving);
+    }
+
+    // Why Approve can't work right now, or "" when it can. The stamp goes grey while there is a reason.
+    public string AcceptBlockReason
+    {
+        get
+        {
+            // Only buying or taking in a cat can be blocked: it needs a cage and, maybe, money
+            if (!HasOpenDeal || register.IsWaiting) return "";
+            if (currentInteractingCustomer.myType != CustomerAI.CustomerType.Giver) return "";
+
+            if (CageManager.Instance.GetAvailableCage() == null) return "No free cage";
+
+            bool tooPoor = currentDealPrice > 0 && CoreEconomySystem.Instance.GetGP(systemName) < currentDealPrice;
+            return tooPoor ? "Not enough GP" : "";
+        }
+    }
+
+    // The green stamp calls this. It decides whether the deal can happen and who pays what.
     public void AcceptDeal()
+    {
+        if (currentInteractingCustomer == null || register.IsWaiting) return;
+
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
+        {
+            int paid = PickPayment(currentDealPrice);
+            // Exact money still opens the drawer: change due is 0, so the player just closes it
+            register.BeginPayment(currentDealPrice, paid, paid - currentDealPrice);
+            return;
+        }
+
+        // Safety net: the grey stamp already refuses to fire. The deal stays open either way.
+        if (AcceptBlockReason != "") return;
+
+        // A Giver hands over nothing (paid = 0) and is owed the whole price.
+        // A free stray has a price of 0, so there is nothing to count.
+        register.BeginPayment(currentDealPrice, 0, currentDealPrice);
+    }
+
+    // What a Taker hands over: exact, or rounded up to the next 10, 50 or 100
+    [SerializeField, Range(0f, 1f)] private float exactPayChance = 0.15f;   // how often they pay exactly
+    [SerializeField, Range(0f, 1f)] private float looseCoinChance = 0.4f;   // how often coins come on top    
+
+    // What a Taker hands over: usually more than the price, so there is change to count
+    private int PickPayment(int price)
+    {
+        if (Random.value < exactPayChance) return price;   // Random.value is 0 to 1
+
+        int[] notes = { 10, 50, 100 };
+        int note = notes[Random.Range(0, notes.Length)];
+        int paid = (price / note + 1) * note;              // the next multiple of the note ABOVE the price
+        if (Random.value < looseCoinChance) paid += Random.Range(1, 5);   // adds 1 to 4 (5 is not included)
+        return paid;
+    }
+
+    // The money is settled. 'extra' is what the player gave beyond what was owed.
+    private void CompleteDeal(int extra)
     {
         if (currentInteractingCustomer == null) return;
 
-        int repGain = 0;   // how much reputation this deal earns (0 = none)
+        // Rent counted out: take it and send him home
+        if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Landlord)
+        {
+            DayManager.Instance.SettleRentNow();
+            if (extra > 0) CoreEconomySystem.Instance.ModifyGP(-extra, "Register");   // overpaid by mistake
+            AudioManager.Play(Sfx.CoinsOut);
+            MessageUI.Notify($"Rent paid: {currentDealPrice} GP", ToastKind.Good);
+            currentInteractingCustomer.Say(currentInteractingCustomer.PaidLine);
+            SendLandlordHome();
+            return;
+        }
 
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
@@ -205,15 +373,21 @@ public class ReceptionDesk : MonoBehaviour
             int care = adoptedCat != null ? adoptedCat.feedingLevel + adoptedCat.cleanlinessLevel : 0;
             CatBehavior personality = adoptedCat != null ? adoptedCat.Behavior : CatBehavior.Playful;
             string who = adoptedCat != null ? adoptedCat.DisplayName : "The cat";   // a former resident uses its name
-            repGain = AdoptionReputation(care);
+            AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card, currentGift, DayManager.Instance != null ? DayManager.Instance.Day : 99);   // for tomorrow's news
 
-            // A trusted shelter gets a donation on top of the adoption fee
-            int donation = ReputationLevels.Donation;
+            // Mood reward. TryGetComponent is false if this customer has no patience script.
+            int tip = 0;
+            string mood = "";
+            if (currentInteractingCustomer.TryGetComponent(out CustomerPatience patience))
+            {
+                tip = patience.Tip;
+                mood = patience.MoodLine;
+            }
 
-            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + donation, systemName);
+            CoreEconomySystem.Instance.ModifyGP(currentDealPrice + tip - extra, systemName);
+            if (tip > 0) CoreEconomySystem.Tally("Tips (GP)", tip);
             CoreEconomySystem.Tally($"Adopted · {CareRules.Name(CareRules.TierOf(care))}");
             CoreEconomySystem.Tally("Adoption fees (GP)", currentDealPrice);
-            if (donation > 0) CoreEconomySystem.Tally("Donations (GP)", donation);
             AudioManager.Play(Sfx.CoinsIn);
             DayManager.RecordCatSold();
             currentInteractingCustomer.CompleteTakerTransactionAndLeave();
@@ -227,7 +401,13 @@ public class ReceptionDesk : MonoBehaviour
             string praise = tier == CareTier.Purrfect ? "A purrfect adoption! "
                           : tier == CareTier.WellCared ? "A happy adoption! "
                           : "";
-            MessageUI.Notify(praise + GoodbyeLine(personality, who), ToastKind.Heart);
+            string message = praise + GoodbyeLine(personality, who);
+            if (tip > 0) message += $"  +{tip} GP tip";
+            // The customer says their mood line themselves, in a bubble over their head
+            // "true" also searches switched-off children, and the bubble starts switched off
+            SpeechBubble bubble = currentInteractingCustomer.GetComponentInChildren<SpeechBubble>(true);
+            if (bubble != null) bubble.Show(mood);
+            MessageUI.Notify(message, ToastKind.Heart);
         }
         else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
         {
@@ -239,9 +419,11 @@ public class ReceptionDesk : MonoBehaviour
 
             if (canAfford && emptyCage != null)
             {
-                if (currentDealPrice > 0)
+                // What actually left the drawer: the price, plus anything handed over by mistake
+                int paidOut = currentDealPrice + extra;
+                if (paidOut > 0)
                 {
-                    CoreEconomySystem.Instance.ModifyGP(-currentDealPrice, systemName);
+                    CoreEconomySystem.Instance.ModifyGP(-paidOut, systemName);
                     AudioManager.Play(Sfx.CoinsOut);
                 }
                 DayManager.RecordCatBought();
@@ -249,8 +431,8 @@ public class ReceptionDesk : MonoBehaviour
                 if (currentDealPrice > 0) CoreEconomySystem.Tally("Paid to Givers (GP)", currentDealPrice);
                 BaseCat boughtCat = currentInteractingCustomer.AcceptGiverOfferAndLeave();
                 CageManager.Instance.OccupyCage(emptyCage, boughtCat);
+                if (currentInteractingCustomer.IsStray) StartCoroutine(OfferName(boughtCat));
 
-                repGain = giverRescueRep;   // you gave a cat a safe place
                 MessageUI.Notify(currentDealPrice > 0 ? $"Deal accepted: -{currentDealPrice} GP" : "Stray taken in!", ToastKind.Good);
             }
             else
@@ -260,9 +442,6 @@ public class ReceptionDesk : MonoBehaviour
                 return;
             }
         }
-
-        // No "+8 reputation" toast: the deal screen already showed it, and the HUD counts it
-        if (repGain > 0) CoreEconomySystem.Instance.ModifyReputation(repGain, systemName);
 
         TutorialNote.Complete(TutorialStep.Serve);
 
@@ -276,6 +455,13 @@ public class ReceptionDesk : MonoBehaviour
             CustomerQueueManager.Instance.AdvanceQueue();
 
         currentInteractingCustomer = null;
+    }
+
+    // A stray has no name yet. Wait a moment so the player sees it arrive, then offer one.
+    private System.Collections.IEnumerator OfferName(BaseCat cat)
+    {
+        yield return new WaitForSeconds(0.6f);
+        if (cat != null) RareCatPanel.Open(cat);
     }
 
     // Waits until the adopter has finished saying goodbye, then lets the next customer step up
@@ -300,25 +486,19 @@ public class ReceptionDesk : MonoBehaviour
         }
     }
 
-    // How much reputation an adoption earns, from how well the cat was cared for
-    private int AdoptionReputation(int care)
-    {
-        return CareRules.ReputationFor(care);
-    }
-
     // The Reject button on the deal monitor calls this. The player chose to say no.
     public void RejectDeal()
     {
+        if (register.IsWaiting) return;   // already approved        
         HandleReject(false);
     }
 
     // The shared rejection logic. forcedByGame is true when the game rejects the deal for the player.
-    // walkedOut is true when the customer ran out of patience (always also forcedByGame).
-    // "bool walkedOut = false" is an optional parameter: the old calls without it still work.
-    private void HandleReject(bool forcedByGame, bool walkedOut = false)
+    private void HandleReject(bool forcedByGame)
     {
         if (currentInteractingCustomer == null) return;
-        CoreEconomySystem.Tally(walkedOut ? "Refused · walked out" : forcedByGame ? "Refused · couldn't" : "Refused · chose to");
+        register.Clear();        
+        CoreEconomySystem.Tally(forcedByGame ? "Refused · couldn't" : "Refused · chose to");
 
         if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
         {
@@ -334,19 +514,15 @@ public class ReceptionDesk : MonoBehaviour
             currentInteractingCustomer.RejectGiverOfferAndLeave();
         }
 
-        // A lost deal is a lost deal: every "no" costs reputation, chosen or forced
-        CoreEconomySystem.Instance.ModifyReputation(-noDealRep, systemName);
-
         if (forcedByGame)
         {
             DayManager.RecordMissed();      // counted as "missed" in the day summary
-            string why = walkedOut ? "A customer got tired of waiting" : "Deal missed";
-            MessageUI.Notify($"{why}: -{noDealRep} reputation", ToastKind.Bad);
+            MessageUI.Notify("Deal missed", ToastKind.Bad);
         }
         else
         {
             DayManager.RecordDeclined();    // counted as "declined" in the day summary
-            MessageUI.Notify($"Deal declined: -{noDealRep} reputation", ToastKind.Bad);
+            MessageUI.Notify("Deal declined");   // saying no costs nothing
         }
     
         AudioManager.Play(Sfx.PoliteNo);
@@ -359,8 +535,10 @@ public class ReceptionDesk : MonoBehaviour
 
     public void CancelCurrentDeal()
     {
+        register.Clear();        
         if (currentInteractingCustomer != null) currentInteractingCustomer.TakeCatBack();
         currentInteractingCustomer = null;
         if (dealUIPanel != null) dealUIPanel.SetActive(false);
+        if (DealMode.Instance != null) DealMode.Instance.Exit();
     }
 }

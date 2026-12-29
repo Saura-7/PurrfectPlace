@@ -114,3 +114,5 @@ ignore.conf
 # AI tool instruction files (not part of the game)
 .agents/
 .claude/
+
+BugReports/

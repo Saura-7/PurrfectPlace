@@ -167,7 +167,9 @@ public class DecorPlacer : MonoBehaviour
     {
         if (!valid)
         {
-            MessageUI.Notify("Something is in the way.");
+            // Two reasons a spot can be bad: it's outside the shop, or something is there
+            bool insideShop = shopArea.Contains(item.transform.position);
+            MessageUI.Notify(insideShop ? "Something is in the way." : "Can't place outside the store.");
             return false;
         }
 
@@ -247,6 +249,8 @@ public class DecorPlacer : MonoBehaviour
 
     private void Update()
     {
+        if (DevConsole.IsOpen) return;   // typing a command: V, X and clicks are not for move mode
+
         if (item == null)
         {
             // V turns move mode on or off, but not while your hands hold a box
@@ -365,8 +369,13 @@ public class DecorPlacer : MonoBehaviour
     }
 
     // Is the invisible footprint box free of anything except the floor?
+    // The main room, as an invisible box. Items can only be placed inside it.
+    [SerializeField] private Bounds shopArea = new Bounds(new Vector3(4.4f, 4f, 0.25f), new Vector3(23.2f, 10f, 19.5f));
+
     private bool SpotIsFree()
     {
+        // Outside the main room? Then it's not a valid spot, and the item turns red
+        if (!shopArea.Contains(item.transform.position)) return false;
         Quaternion rot = item.transform.rotation;
         // rot * localCenter turns the centre offset the same way the item is turned
         Vector3 center = item.transform.position + rot * localCenter + Vector3.up * 0.05f;

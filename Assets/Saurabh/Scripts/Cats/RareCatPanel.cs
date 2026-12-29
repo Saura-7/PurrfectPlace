@@ -6,8 +6,9 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// The panel that opens when you press F on a rare cat.
+/// The panel that opens when you press F on a cat, and after you take in a stray.
 ///
+///   An ordinary cat  → name or rename it
 ///   Rare cat ON HOLD → name it (or roll a random name with the dice) and Keep as resident,
 ///                      or Put up for adoption, or Decide later
 ///   A RESIDENT       → Put up for adoption (back into a free cage), or Close
@@ -38,15 +39,6 @@ public class RareCatPanel : MonoBehaviour
     [SerializeField] private TextMeshProUGUI adoptLabel;
     [SerializeField] private Button closeButton;            // Decide later / Close
     [SerializeField] private TextMeshProUGUI closeLabel;
-
-    // Cute names for the dice. Short, so they fit on the tag.
-    private static readonly string[] Names =
-    {
-        "Biscuit", "Mochi", "Pumpkin", "Noodle", "Pepper", "Clover", "Waffles", "Miso",
-        "Toffee", "Pickles", "Juniper", "Nugget", "Sprout", "Marble", "Cocoa", "Tofu",
-        "Bean", "Sushi", "Maple", "Pudding", "Ginger", "Olive", "Muffin", "Peanut",
-        "Hazel", "Dumpling", "Cinnamon", "Pixel", "Socks", "Butter"
-    };
 
     public static bool IsOpen { get; private set; }
 
@@ -92,41 +84,76 @@ public class RareCatPanel : MonoBehaviour
     private void Show(BaseCat target)
     {
         cat = target;
-        bool resident = cat.IsResident;
         string traits = $"{cat.Pattern} · {cat.Body} · {cat.Behavior}";
 
-        if (resident)
-        {
-            titleText.text = cat.CatName;
-            infoText.text = $"{traits}\nLives here as part of the family.\n" +
-                            $"Put up for adoption: it moves back into a free cage and can be adopted for {cat.CalculateFinalPrice()} GP.";
-            nameRow.SetActive(false);
-            keepButton.gameObject.SetActive(false);
-            closeLabel.text = "Close";
-        }
-        else
-        {
-            titleText.text = "A rare cat!";
-            infoText.text = $"{traits}\nKeep it as a resident: it leaves its cage, needs no care, and gets a name.\n" +
-                            $"Or put it up for adoption: worth {cat.CalculateFinalPrice()} GP now.";
-            nameRow.SetActive(true);
-            keepButton.gameObject.SetActive(true);
-            nameInput.text = RandomName();
-            closeLabel.text = "Decide later";
-        }
-
-        // Explain WHY a button can't be used, right on the button
-        bool spot = ResidentCats.Instance != null && ResidentCats.Instance.HasFreeSpot;
-        keepButton.interactable = spot;
-        keepLabel.text = spot ? "Keep as resident" : "No free resident spot";
-
-        bool cageFree = !resident || CageManager.Instance.GetAvailableCage() != null;
-        adoptButton.interactable = cageFree;
-        adoptLabel.text = cageFree ? "Put up for adoption" : "No free cage";
+        if (cat.IsResident) ShowResident(traits);
+        else if (cat.IsRare && cat.OnHold) ShowRareChoice(traits);
+        else ShowNaming(traits);
 
         panel.SetActive(true);
         Juice.PopIn(panel.transform, 0.25f);
         SetOpen(true);
+    }
+
+    // A resident: rename it, or put it up for adoption
+    private void ShowResident(string traits)
+    {
+        titleText.text = cat.CatName;
+        infoText.text = $"{traits}\nLives here as part of the family.\n" +
+                        $"Put up for adoption: it moves back into a free cage and can be adopted for {cat.CalculateFinalPrice()} GP.";
+        SetUpNameRow(cat.CatName);
+        SetKeepButton(true, "Save name", true);
+
+        bool cageFree = CageManager.Instance.GetAvailableCage() != null;
+        SetAdoptButton(true, cageFree ? "Put up for adoption" : "No free cage", cageFree);
+        closeLabel.text = "Close";
+    }
+
+    // A rare cat on hold: keep it, or put it up for adoption
+    private void ShowRareChoice(string traits)
+    {
+        titleText.text = "A rare cat!";
+        infoText.text = $"{traits}\nKeep it as a resident: it leaves its cage and needs no care.\n" +
+                        $"Or put it up for adoption: worth {cat.CalculateFinalPrice()} GP now.";
+        SetUpNameRow(string.IsNullOrEmpty(cat.CatName) ? NameList.Pick() : cat.CatName);
+
+        // Explain WHY a button can't be used, right on the button
+        bool spot = ResidentCats.Instance != null && ResidentCats.Instance.HasFreeSpot;
+        SetKeepButton(true, spot ? "Keep as resident" : "No free resident spot", spot);
+        SetAdoptButton(true, "Put up for adoption", true);
+        closeLabel.text = "Decide later";
+    }
+
+    // Any other cat: just the name
+    private void ShowNaming(string traits)
+    {
+        bool unnamed = string.IsNullOrEmpty(cat.CatName);
+        titleText.text = unnamed ? "Name this cat" : $"Rename {cat.CatName}";
+        infoText.text = unnamed ? $"{traits}\nType a name, or roll the dice." : traits;
+        SetUpNameRow(unnamed ? NameList.Pick() : cat.CatName);
+        SetKeepButton(true, "Save name", true);
+        SetAdoptButton(false, "", false);
+        closeLabel.text = unnamed ? "Name later" : "Cancel";
+    }
+
+    private void SetUpNameRow(string startingName)
+    {
+        nameRow.SetActive(true);
+        nameInput.text = startingName;
+    }
+
+    private void SetKeepButton(bool visible, string text, bool usable)
+    {
+        keepButton.gameObject.SetActive(visible);
+        keepButton.interactable = usable;
+        keepLabel.text = text;
+    }
+
+    private void SetAdoptButton(bool visible, string text, bool usable)
+    {
+        adoptButton.gameObject.SetActive(visible);
+        adoptButton.interactable = usable;
+        adoptLabel.text = text;
     }
 
     // ==========================================
@@ -135,25 +162,43 @@ public class RareCatPanel : MonoBehaviour
 
     private void RollName()
     {
-        nameInput.text = RandomName();
+        nameInput.text = NameList.Pick();
         Juice.Punch(diceButton.transform, 0.2f);
     }
 
+    // The first button: "Keep as resident" for a rare cat on hold, "Save name" for everyone else
     private void Keep()
     {
-        if (cat == null || ResidentCats.Instance == null) return;
+        if (cat == null) return;
 
-        // Trim spaces; an empty box gets a random name, so no cat is ever called ""
-        string chosen = nameInput.text.Trim();
-        if (chosen.Length == 0) chosen = RandomName();
+        if (cat.IsRare && cat.OnHold)
+        {
+            if (ResidentCats.Instance != null && ResidentCats.Instance.MakeResident(cat, TypedName())) Close();
+            return;
+        }
 
-        if (ResidentCats.Instance.MakeResident(cat, chosen)) Close();
+        cat.CatName = TypedName();
+        MessageUI.Notify($"Say hello to {cat.CatName}!", ToastKind.Heart);
+        Close();
     }
 
     private void Adopt()
     {
         if (cat == null || ResidentCats.Instance == null) return;
-        if (ResidentCats.Instance.PutUpForAdoption(cat)) Close();
+
+        string chosen = TypedName();
+        if (ResidentCats.Instance.PutUpForAdoption(cat))
+        {
+            cat.CatName = chosen;   // keep the name even though it is leaving one day
+            Close();
+        }
+    }
+
+    // What is in the box, without spaces at the ends. An empty box gets a random name, so no cat is ever called ""
+    private string TypedName()
+    {
+        string chosen = nameInput.text.Trim();
+        return chosen.Length == 0 ? NameList.Pick() : chosen;
     }
 
     public void Close()
@@ -163,8 +208,6 @@ public class RareCatPanel : MonoBehaviour
         cat = null;
         SetOpen(false);
     }
-
-    private static string RandomName() => Names[Random.Range(0, Names.Length)];
 
     // ==========================================
     // BLOCKING THE GAME WHILE OPEN (same as the console)
@@ -182,6 +225,8 @@ public class RareCatPanel : MonoBehaviour
             TryBlock(FindFirstObjectByType<CareSubsystem>());
             TryBlock(FindFirstObjectByType<ReceptionDesk>());
             TryBlock(FindFirstObjectByType<InteractionPromptUI>());
+            TryBlock(FindFirstObjectByType<PlayerCarry>());           // so typing "c" doesn't pick up a cat
+            TryBlock(FindFirstObjectByType<DecorPlacer>());           // so typing "v" doesn't start move mode
             TryBlock(FindFirstObjectByType<CinemachineInputAxisController>());   // mouse look
 
             Cursor.lockState = CursorLockMode.None;
