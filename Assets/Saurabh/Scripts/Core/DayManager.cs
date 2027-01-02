@@ -3,13 +3,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 
-// The four parts of a day. DayManager is always in exactly one of them.
+// The five parts of a day. DayManager is always in exactly one of them.
 public enum DayPhase
 {
     Prep,       // Shop closed. Timer frozen. The player can look after the cats.
     Open,       // Customers arrive and the timer runs.
     LastCall,   // The timer ran out. No new customers. Customers already inside finish up.
-    Summary     // The day is over. Rent is taken and the results are shown.
+    Summary,    // The day is over. Rent is taken and the results are shown.
+    Evening     // After the receipt. Closed, quiet, no clock: time with the cats, then go home.
 }
 
 /// <summary>
@@ -38,10 +39,14 @@ public class DayManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI rentText;
     [SerializeField] private GameObject endPanel;
     [SerializeField] private TextMeshProUGUI resultsText;
-    [SerializeField] private GameObject nextDayButton;
+    [SerializeField] private GameObject nextDayButton;   // skips the evening
+    [SerializeField] private GameObject eveningButton;   // stay a while with the cats
 
     [Header("Between days")]
     [SerializeField] private float fadeTime = 0.6f;    // seconds to fade to cream at closing (and back, ×1.5)
+
+    [Header("Evening")]
+    [SerializeField] private bool hasEvening = true;   // untick to hide the Evening button
 
     [Header("Day receipt")]
     [SerializeField] private float lineDelay = 0.2f;    // seconds between receipt lines
@@ -81,6 +86,7 @@ public class DayManager : MonoBehaviour
     private float countTimer;        // counts down to the next customer recount
 
     private int dayStartGP;
+    private bool goingHome;       // true during the fade to the next morning, so a second click does nothing
 
     private bool skipReceipt;     // true once the player clicks or presses a key during the receipt
     private int receiptStartFrame; // the key press that CLOSED the shop must not also skip the receipt
@@ -114,6 +120,7 @@ public class DayManager : MonoBehaviour
 
         AdoptionLedger.Clear();   // a restart must not keep the last run's news
         HappyHomes.Reset();       // ...or the last run's score
+        StartNewBooks();
         BeginDay();
     }
 
@@ -167,6 +174,9 @@ public class DayManager : MonoBehaviour
             case DayPhase.LastCall:
                 TryCloseShop();
                 break;
+            case DayPhase.Evening:
+                GoHome();
+                break;
         }
     }
 
@@ -183,6 +193,9 @@ public class DayManager : MonoBehaviour
                 if (CustomersInside == 0) return $"Close the shop [{key}]";
                 if (LastCallExpired) return $"Close anyway [{key}]";
                 return "Customers are still inside";
+
+            case DayPhase.Evening:
+                return $"Go home [{key}]";
 
             default:
                 return "";
@@ -209,8 +222,6 @@ public class DayManager : MonoBehaviour
         timeLeft = dayLengthSeconds;
         lastShownClock = -1;
 
-        dayStartGP = CoreEconomySystem.Instance.GetGP(systemName);
-
         catsSold = 0;
         catsBought = 0;
         dealsDeclined = 0;
@@ -230,7 +241,7 @@ public class DayManager : MonoBehaviour
         // How yesterday's adoptions went (the card waits until the fade-in is done)
         ShowMorningNews(out int gifts);
 
-        // Paid AFTER dayStartGP was noted, so tonight's receipt counts it as money earned today
+        // Paid AFTER the new books were started (StartNewBooks), so tonight's receipt counts it as money earned today
         if (gifts > 0)
         {
             CoreEconomySystem.Instance.ModifyGP(gifts, "ThankYouGift");
@@ -430,7 +441,7 @@ public class DayManager : MonoBehaviour
         PauseMenu pauseMenu = FindFirstObjectByType<PauseMenu>();
         if (pauseMenu != null) pauseMenu.FreezeGame();
 
-        if (nextDayButton != null) nextDayButton.SetActive(false);   // shown when the receipt has finished
+        ShowReceiptButtons(false);   // shown when the receipt has finished
         resultsText.text = "";
         UpdateTimerText();
 
@@ -554,7 +565,7 @@ public class DayManager : MonoBehaviour
                    $"\n\nYou kept the shelter open for {day} days.\nTip: keep some GP aside for the rent.";
 
         resultsText.text = text;
-        if (nextDayButton != null) nextDayButton.SetActive(!shopClosed);
+        ShowReceiptButtons(!shopClosed);
     }
 
     // Puts the text on screen, plays a soft tick, and waits one line's time
@@ -620,19 +631,97 @@ public class DayManager : MonoBehaviour
         return true;
     }
 
-    // Hooked up to the Next day button. Starts the next day in PREP.
+    // ==========================================
+    // THE TWO BUTTONS UNDER THE RECEIPT
+    // ==========================================
+
+    private void ShowReceiptButtons(bool show)
+    {
+        if (nextDayButton != null) nextDayButton.SetActive(show);
+
+        // You leave the evening by pressing the sign, so without a sign there can't be an evening
+        if (eveningButton != null) eveningButton.SetActive(show && hasEvening && UsesSign());
+    }
+
+    // Hooked up to the NEXT DAY button: skip the evening and go straight to the morning
     public void StartNextDay()
     {
         if (Phase != DayPhase.Summary) return;
+        LeaveReceipt();
+        BeginNextMorning();
+    }
 
-        day++;
-        if (CoreEconomySystem.Instance != null) CoreEconomySystem.Instance.ResetLedger();   // a fresh ledger every day
+    // Hooked up to the EVENING button: stay in the shop with the cats
+    public void StartEvening()
+    {
+        if (Phase != DayPhase.Summary) return;
+        LeaveReceipt();
+        BeginEvening();
+    }
+
+    // What both buttons need: new money page, unfreeze the game, fade back in
+    private void LeaveReceipt()
+    {
+        StartNewBooks();
 
         PauseMenu pauseMenu = FindFirstObjectByType<PauseMenu>();
         if (pauseMenu != null) pauseMenu.UnfreezeGame();
 
-        BeginDay();                                // the new morning is set up under the cream...
-        ScreenFader.Fade(0f, fadeTime * 1.5f);     // ...then fades in, a little slower, like waking up
+        ScreenFader.Fade(0f, fadeTime * 1.5f);   // starts fully cream, so the change stays hidden
+    }
+
+    // ==========================================
+    // THE EVENING
+    // ==========================================
+
+    // SUMMARY -> EVENING. The screen is still fully cream here, so nobody sees the light change.
+    private void BeginEvening()
+    {
+        Phase = DayPhase.Evening;
+        goingHome = false;
+        if (endPanel != null) endPanel.SetActive(false);
+
+        EveningMood.Set(true);
+        UpdateTimerText();
+        MessageUI.Notify("The shop is closed. Stay with your cats, or go home at the sign.");
+    }
+
+    // EVENING -> the next morning, when the player presses the sign
+    private void GoHome()
+    {
+        if (Phase != DayPhase.Evening || goingHome) return;
+        StartCoroutine(GoHomeRoutine());
+    }
+
+    private IEnumerator GoHomeRoutine()
+    {
+        goingHome = true;
+        PauseMenu.PauseDisabled = true;                     // no pause menu in the middle of a fade
+
+        yield return ScreenFader.FadeTo(1f, fadeTime);      // wait until the screen is fully cream
+
+        BeginNextMorning();                                 // change everything while it is hidden
+        PauseMenu.PauseDisabled = false;
+        ScreenFader.Fade(0f, fadeTime * 1.5f);              // wake up
+    }
+
+    private void BeginNextMorning()
+    {
+        day++;
+        EveningMood.Set(false);
+        BeginDay();
+    }
+
+    // Starts a fresh page for the money. We do this right after the receipt, not in the morning:
+    // if you feed a cat in the evening, that money then shows up on TOMORROW's receipt.
+    // Otherwise it would disappear, because today's receipt is already printed.
+    private void StartNewBooks()
+    {
+        CoreEconomySystem eco = CoreEconomySystem.Instance;
+        if (eco == null) return;
+
+        eco.ResetLedger();
+        dayStartGP = eco.GetGP(systemName);
     }
 
     // ==========================================
@@ -737,6 +826,10 @@ public class DayManager : MonoBehaviour
 
             case DayPhase.Summary:
                 timerText.text = $"Day {day}   Closed";
+                break;
+
+            case DayPhase.Evening:
+                timerText.text = $"Day {day}   Evening";
                 break;
         }
     }

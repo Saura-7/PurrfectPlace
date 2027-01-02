@@ -95,6 +95,7 @@ public class DealScreen : MonoBehaviour
 
         DayManager day = DayManager.Instance;
         if (day != null && day.Phase == DayPhase.Prep) return "Shop closed\n<size=60%>Open the shop at the sign</size>";
+        if (day != null && day.Phase == DayPhase.Evening) return "Shop closed\n<size=60%>See you tomorrow!</size>";
         return "Waiting for customers...";
     }
 
