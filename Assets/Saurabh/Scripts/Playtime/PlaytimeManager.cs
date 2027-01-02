@@ -26,6 +26,8 @@ public class PlaytimeManager : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private float reach = 5f;               // how close you must be to the cage (metres)
     [SerializeField] private float fadeTime = 0.4f;
+    [Tooltip("How much of her body type you still see while playing. 0 = every cat is the same size, 1 = her real size (a chonky cat won't fit on the screen)")]
+    [SerializeField, Range(0f, 1f)] private float bodyDifference = 0.2f;
     [SerializeField] private GameObject[] hideWhilePlaying;  // HUD parts that only distract here
 
     private bool playedTonight;
@@ -146,7 +148,8 @@ public class PlaytimeManager : MonoBehaviour
         yield return CoverScreen();
 
         SetPlaying(cat, true);
-        cat.MoveTo(game.CatSpot);      // the real cat, not a copy. CageManager still remembers her cage.
+        // The real cat, not a copy. CageManager still remembers her cage.
+        cat.MoveTo(game.CatSpot, standOnSurface: true, size: PlaySize(cat));
         game.SetUp(cat);
         HideHud();
 
@@ -176,6 +179,15 @@ public class PlaytimeManager : MonoBehaviour
         yield return ShowScreen();
         UnblockPlayer();
         busy = false;
+    }
+
+    // A chonky cat is 1.5 times bigger than a normal one: her head left the screen, and her paws didn't match the toy.
+    // So while playing, every cat is close to normal size. Chonky: 1.1, skinny: 0.9.
+    private float PlaySize(BaseCat cat)
+    {
+        float real = CatFactory.SizeOf(cat.Body);               // chonky = 1.5
+        float wanted = Mathf.Lerp(1f, real, bodyDifference);    // Lerp = go part of the way from 1 to her real size
+        return wanted / real;                                   // what to multiply her real size by, to get there
     }
 
     private IEnumerator ShowReward(BaseCat cat)

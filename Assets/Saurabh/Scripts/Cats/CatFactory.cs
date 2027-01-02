@@ -135,23 +135,22 @@ public class CatFactory : MonoBehaviour
         return (T)values.GetValue(Random.Range(0, values.Length));
     }
 
+    /// <summary>How big each body type is, compared to a normal cat. The only place these numbers live.</summary>
+    public static float SizeOf(CatBody body)
+    {
+        switch (body)
+        {
+            case CatBody.Chonky: return 1.5f;
+            case CatBody.Skinny: return 0.5f;
+            default:             return 1f;
+        }
+    }
+
     // A temporary method to visualize the body types without 3D models
     private void ApplyPrototypeScale(Transform catTransform, CatBody bodyType)
-{
-    Vector3 baseScale = catTransform.localScale; // keep the model's own scale (118.55)
-
-    switch (bodyType)
     {
-        case CatBody.Normal:
-            break; // leave it as it is
-        case CatBody.Chonky:
-            catTransform.localScale = new Vector3(baseScale.x * 1.5f, baseScale.y * 1.5f, baseScale.z * 1.5f);
-            break;
-        case CatBody.Skinny:
-            catTransform.localScale = new Vector3(baseScale.x * 0.5f, baseScale.y * 0.5f, baseScale.z * 0.5f);
-            break;
+        catTransform.localScale *= SizeOf(bodyType);   // "*=" keeps the model's own scale (118.55) and multiplies it
     }
-}
 
         // Add this method to your existing CatFactory.cs
     public BaseCat GenerateGiverCat(Transform handPoint)

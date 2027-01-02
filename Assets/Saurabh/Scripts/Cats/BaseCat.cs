@@ -192,8 +192,9 @@ public class BaseCat : MonoBehaviour
     /// <summary>
     /// Puts the cat on a new spot (a hand, the desk, a cage) at its normal size.
     /// standOnSurface = true drops it so its feet touch the desk or cage floor below.
+    /// size = 1 is her normal size. Only playtime uses another one, and the next MoveTo undoes it.
     /// </summary>
-    public void MoveTo(Transform parent, bool standOnSurface = true)
+    public void MoveTo(Transform parent, bool standOnSurface = true, float size = 1f)
     {
         if (!hasNaturalSize)
         {
@@ -209,7 +210,7 @@ public class BaseCat : MonoBehaviour
         // Divide by the parent's size, so (parent size x our local size) = our natural size
         Vector3 p = parent != null ? parent.lossyScale : Vector3.one;
         if (p.x != 0f && p.y != 0f && p.z != 0f)
-            transform.localScale = new Vector3(naturalSize.x / p.x, naturalSize.y / p.y, naturalSize.z / p.z);
+            transform.localScale = new Vector3(naturalSize.x / p.x, naturalSize.y / p.y, naturalSize.z / p.z) * size;
 
         if (standOnSurface) StandOnSurface();
     }
