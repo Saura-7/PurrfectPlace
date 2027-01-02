@@ -64,3 +64,9 @@ MonoBehaviour:
   - action: 5
     keyboardText: F
     gamepadText: W
+  - action: 6
+    keyboardText: C
+    gamepadText: B
+  - action: 7
+    keyboardText: Click
+    gamepadText: RT

@@ -98,5 +98,13 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 7fbdcbbe059a46e43843c1b92d3f5e9f, type: 3}
     volume: 0.5
     randomPitch: 0
+  - sound: 12
+    clip: {fileID: 8300000, guid: a8dd8855d77a1d1478f4124a8de7fd84, type: 3}
+    volume: 0.8
+    randomPitch: 0
+  - sound: 13
+    clip: {fileID: 8300000, guid: dc4a189c52abe4a40ac32c8725f519af, type: 3}
+    volume: 0.8
+    randomPitch: 1
   muffledCutoff: 900
   muffleSpeed: 8

@@ -44,8 +44,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 617ec93f92d34ff419c254840a3d8ea3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerSpawner
+  adopterCards:
+  - {fileID: 11400000, guid: 7d1673bb8b925224cadba6422e56170f, type: 2}
+  - {fileID: 11400000, guid: ae3c07b3ebe28224ebcaca4ffa87f33d, type: 2}
+  - {fileID: 11400000, guid: cf268b7a090e7db449413d2e09acd876, type: 2}
+  - {fileID: 11400000, guid: bf7fb4bb66ae05c43a35f63e3157a7f3, type: 2}
+  - {fileID: 11400000, guid: 31a78f9541b59c54da58e2304252ea6d, type: 2}
+  - {fileID: 11400000, guid: f2df4aeba99bf65449aab86ea243767a, type: 2}
   customerPrefab: {fileID: 5318555209367129198, guid: ac54cfa82002b99459e951ea70ce49c4, type: 3}
   spawnPoint: {fileID: 0}
+  landlordPrefab: {fileID: 5318555209367129198, guid: fd27a89af83ed4249942b1534b809605, type: 3}
   minSpawnTime: 10
   maxSpawnTime: 25
   pool:
@@ -53,19 +61,29 @@ MonoBehaviour:
     kind: 0
     weight: 0
     emptyShopBonus: 0
-    weightPerCatShown: 1.5
+    weightPerCatShown: 2
     needsCatToAdopt: 1
+    needsFreeCage: 0
   - label: Owner giving up a cat
     kind: 1
-    weight: 4
+    weight: 2
     emptyShopBonus: 0
     weightPerCatShown: 0
     needsCatToAdopt: 0
+    needsFreeCage: 0
   - label: Stray finder (free)
     kind: 2
-    weight: 0.5
-    emptyShopBonus: 4
+    weight: 0.25
+    emptyShopBonus: 2
     weightPerCatShown: 0
     needsCatToAdopt: 0
+    needsFreeCage: 0
+  - label: Visitor (no cats)
+    kind: 3
+    weight: 1
+    emptyShopBonus: 0
+    weightPerCatShown: 0
+    needsCatToAdopt: 0
+    needsFreeCage: 0
   emptyShopBonusUntilDay: 3
   adopterWeightPerResident: 0.5
