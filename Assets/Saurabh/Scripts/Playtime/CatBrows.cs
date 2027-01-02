@@ -8,7 +8,8 @@ public enum BrowMood
     Suspicious,  // one brow up: "what do you want?"
     Softer,      // almost flat: "...fine"
     Happy,       // both up and relaxed
-    Annoyed      // extra angry: you missed
+    Annoyed,     // extra angry: you missed
+    Neutral      // exactly as the artist made them: for cats that aren't grumpy
 }
 
 /// <summary>
@@ -48,12 +49,21 @@ public class CatBrows : MonoBehaviour
     private Vector3 leftHome, rightHome;   // where the artist put the brows
     private Vector3 leftSize, rightSize;
     private Pose now;                      // where the brows are this frame
-    private BrowMood mood = BrowMood.Grumpy;    // her real mood
-    private BrowMood shown = BrowMood.Grumpy;   // the face she is pulling (a flash can differ from her real mood)
+    private BrowMood? mood;                // the mood somebody gave her. Empty ("null") = just her personality
+    private BrowMood? flashing;            // a face she pulls for a moment, on top of her mood
+    private float strength;                // 0 = the artist's own brows, 1 = our big expressive ones
+    private BaseCat cat;
+
+    // A grumpy cat looks grumpy, even in her cage. Every other cat keeps the artist's eyebrows.
+    private BrowMood RestingFace => cat != null && cat.Behavior == CatBehavior.Angry ? BrowMood.Grumpy : BrowMood.Neutral;
+
+    // "??" means: use the left one, and if that is empty, use the right one
+    private BrowMood Face => flashing ?? mood ?? RestingFace;
     private Coroutine flash;
 
     private void Awake()
     {
+        cat = GetComponent<BaseCat>();
         if (leftBrow == null)  leftBrow  = FindDeep(transform, "Brow_L");
         if (rightBrow == null) rightBrow = FindDeep(transform, "Brow_R");
 
@@ -68,15 +78,22 @@ public class CatBrows : MonoBehaviour
         rightHome = rightBrow.localPosition;
         leftSize = leftBrow.localScale;
         rightSize = rightBrow.localScale;
-        now = PoseOf(mood);
     }
 
     /// <summary>Change her mood. She keeps this face until you change it again.</summary>
     public void Show(BrowMood newMood)
     {
         if (flash != null) { StopCoroutine(flash); flash = null; }
+        flashing = null;
         mood = newMood;
-        shown = newMood;
+    }
+
+    /// <summary>Forget the mood: back to the face that fits her personality.</summary>
+    public void Rest()
+    {
+        if (flash != null) { StopCoroutine(flash); flash = null; }
+        flashing = null;
+        mood = null;
     }
 
     /// <summary>Pull a face for a moment, then go back to her real mood.</summary>
@@ -89,21 +106,22 @@ public class CatBrows : MonoBehaviour
 
     private IEnumerator FlashRoutine(BrowMood face, float seconds)
     {
-        shown = face;
+        flashing = face;
         yield return new WaitForSeconds(seconds);
-        shown = mood;
+        flashing = null;
         flash = null;
     }
 
     private void Update()
     {
         // Each frame, go part of the way to the face we want. This gives a smooth, soft movement.
-        Pose goal = PoseOf(shown);
+        Pose goal = PoseOf(Face);
         float step = 1f - Mathf.Exp(-speed * Time.deltaTime);
         now.leftTilt    = Mathf.Lerp(now.leftTilt,    goal.leftTilt,    step);
         now.rightTilt   = Mathf.Lerp(now.rightTilt,   goal.rightTilt,   step);
         now.leftHeight  = Mathf.Lerp(now.leftHeight,  goal.leftHeight,  step);
         now.rightHeight = Mathf.Lerp(now.rightHeight, goal.rightHeight, step);
+        strength        = Mathf.Lerp(strength, Face == BrowMood.Neutral ? 0f : 1f, step);
 
         // The brows mirror each other, so "inner end down" is a minus turn on the left and a plus turn on the right
         Place(leftBrow,  leftHome,  leftSize,  -now.leftTilt,  now.leftHeight);
@@ -112,9 +130,11 @@ public class CatBrows : MonoBehaviour
 
     private void Place(Transform brow, Vector3 home, Vector3 size, float angle, float height)
     {
-        brow.localPosition = home + new Vector3(0f, height, forward);
+        brow.localPosition = home + new Vector3(0f, height, forward * strength);
         brow.localRotation = Quaternion.Euler(0f, 0f, angle);
-        brow.localScale = new Vector3(size.x * browSize, size.y * browSize, size.z);
+
+        float bigger = Mathf.Lerp(1f, browSize, strength);
+        brow.localScale = new Vector3(size.x * bigger, size.y * bigger, size.z);
     }
 
     private Pose PoseOf(BrowMood m)
@@ -125,6 +145,7 @@ public class CatBrows : MonoBehaviour
             case BrowMood.Softer:     return softer;
             case BrowMood.Happy:      return happy;
             case BrowMood.Annoyed:    return annoyed;
+            case BrowMood.Neutral:    return default;   // all zeros: nothing moved
             default:                  return grumpy;
         }
     }

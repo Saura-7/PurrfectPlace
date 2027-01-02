@@ -226,6 +226,33 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""PlayWithCat"",
+                    ""type"": ""Button"",
+                    ""id"": ""71fa1c4e-2178-4089-bff4-e0f909df840f"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""StopPlaying"",
+                    ""type"": ""Button"",
+                    ""id"": ""f6e9d27e-3370-46bf-b5b3-c05f7a7e42ab"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""PlaytimeMove"",
+                    ""type"": ""Value"",
+                    ""id"": ""ebb14fe0-d798-4ffa-8831-dce2c3fe375b"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
                 }
             ],
             ""bindings"": [
@@ -754,6 +781,61 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": "";Gamepad"",
                     ""action"": ""PackItem"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d618cc8b-a5f4-4d7f-9e78-5dcbc45da62d"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""PlayWithCat"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""80bcfb25-4266-4a89-b05c-f2a0d0d456e6"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""PlayWithCat"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d2758a6d-90d2-48db-b140-3103ef57d7e4"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": ""Hold(duration=1)"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""StopPlaying"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c52a31be-6ee7-4435-84ab-c0b5e3b14adb"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""StopPlaying"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""25aa8c93-2375-4d13-97f0-f5b08a8586ec"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""PlaytimeMove"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1356,6 +1438,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_RotateItem = m_Player.FindAction("RotateItem", throwIfNotFound: true);
         m_Player_MoveMode = m_Player.FindAction("MoveMode", throwIfNotFound: true);
         m_Player_PackItem = m_Player.FindAction("PackItem", throwIfNotFound: true);
+        m_Player_PlayWithCat = m_Player.FindAction("PlayWithCat", throwIfNotFound: true);
+        m_Player_StopPlaying = m_Player.FindAction("StopPlaying", throwIfNotFound: true);
+        m_Player_PlaytimeMove = m_Player.FindAction("PlaytimeMove", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1464,6 +1549,9 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_RotateItem;
     private readonly InputAction m_Player_MoveMode;
     private readonly InputAction m_Player_PackItem;
+    private readonly InputAction m_Player_PlayWithCat;
+    private readonly InputAction m_Player_StopPlaying;
+    private readonly InputAction m_Player_PlaytimeMove;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1536,6 +1624,18 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @PackItem => m_Wrapper.m_Player_PackItem;
         /// <summary>
+        /// Provides access to the underlying input action "Player/PlayWithCat".
+        /// </summary>
+        public InputAction @PlayWithCat => m_Wrapper.m_Player_PlayWithCat;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/StopPlaying".
+        /// </summary>
+        public InputAction @StopPlaying => m_Wrapper.m_Player_StopPlaying;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/PlaytimeMove".
+        /// </summary>
+        public InputAction @PlaytimeMove => m_Wrapper.m_Player_PlaytimeMove;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Player; }
@@ -1606,6 +1706,15 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @PackItem.started += instance.OnPackItem;
             @PackItem.performed += instance.OnPackItem;
             @PackItem.canceled += instance.OnPackItem;
+            @PlayWithCat.started += instance.OnPlayWithCat;
+            @PlayWithCat.performed += instance.OnPlayWithCat;
+            @PlayWithCat.canceled += instance.OnPlayWithCat;
+            @StopPlaying.started += instance.OnStopPlaying;
+            @StopPlaying.performed += instance.OnStopPlaying;
+            @StopPlaying.canceled += instance.OnStopPlaying;
+            @PlaytimeMove.started += instance.OnPlaytimeMove;
+            @PlaytimeMove.performed += instance.OnPlaytimeMove;
+            @PlaytimeMove.canceled += instance.OnPlaytimeMove;
         }
 
         /// <summary>
@@ -1662,6 +1771,15 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @PackItem.started -= instance.OnPackItem;
             @PackItem.performed -= instance.OnPackItem;
             @PackItem.canceled -= instance.OnPackItem;
+            @PlayWithCat.started -= instance.OnPlayWithCat;
+            @PlayWithCat.performed -= instance.OnPlayWithCat;
+            @PlayWithCat.canceled -= instance.OnPlayWithCat;
+            @StopPlaying.started -= instance.OnStopPlaying;
+            @StopPlaying.performed -= instance.OnStopPlaying;
+            @StopPlaying.canceled -= instance.OnStopPlaying;
+            @PlaytimeMove.started -= instance.OnPlaytimeMove;
+            @PlaytimeMove.performed -= instance.OnPlaytimeMove;
+            @PlaytimeMove.canceled -= instance.OnPlaytimeMove;
         }
 
         /// <summary>
@@ -2067,6 +2185,27 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPackItem(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "PlayWithCat" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPlayWithCat(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "StopPlaying" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnStopPlaying(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "PlaytimeMove" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPlaytimeMove(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

@@ -93,6 +93,9 @@ public class CareSubsystem : MonoBehaviour
     // Returns true if care is allowed; otherwise shows the message and returns false.
     private bool CanCare(BaseCat cat, bool isFeeding)
     {
+        // No money in the evening. Say nothing, because no prompt offered it.
+        if (PlaytimeManager.IsEvening) return false;
+
         if (cat.IsHeldByCustomer)
         {
             MessageUI.Notify("This cat is with a customer.");

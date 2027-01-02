@@ -85,8 +85,10 @@ public class InteractionPromptUI : MonoBehaviour
 
             // One short row: only what you can DO. Who the cat is lives on the tag above it.
             // A resident needs no care, so Feed and Clean are only offered for other cats
-            string care = cat.IsResident ? "" : CareText(cat, true) + Gap + CareText(cat, false) + Gap;
-            string prompt = care + $"{Key(PromptAction.Pet)} Pet";
+            // (and in the evening to nobody: no money in the evening)
+            string care = cat.IsResident || PlaytimeManager.IsEvening ? "" : CareText(cat, true) + Gap + CareText(cat, false) + Gap;
+            string play = PlaytimeManager.CanPlayWith(cat) ? $"{Key(PromptAction.Play)} Play with her" + Gap : "";
+            string prompt = play + care + $"{Key(PromptAction.Pet)} Pet";
 
             // A rare cat on hold, or a resident, has a choice to make. A nameless cat can be named.
             if (cat.IsRare && (cat.OnHold || cat.IsResident))
@@ -117,6 +119,7 @@ public class InteractionPromptUI : MonoBehaviour
         ShopComputer computer = hit.collider.GetComponentInParent<ShopComputer>();
         if (computer != null && hit.distance <= deskDistance)
         {
+            if (PlaytimeManager.IsEvening) return "The computer is off for tonight";
             return $"Use computer [{InputPrompts.Get(PromptAction.Click)}]";
         }
 

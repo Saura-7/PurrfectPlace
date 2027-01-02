@@ -52,6 +52,7 @@ public class ShopComputer : MonoBehaviour
     {
         if (IsOpen || PauseMenu.IsPaused || DevConsole.IsOpen || RareCatPanel.IsOpen) return;
         if (DayManager.Instance != null && DayManager.Instance.Phase == DayPhase.Summary) return;
+        if (PlaytimeManager.IsEvening) return;   // no money in the evening
 
         IsOpen = true;
         openedOnFrame = Time.frameCount;

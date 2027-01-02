@@ -60,7 +60,7 @@ public class CatInfoTag : MonoBehaviour
         if (content != null && !content.activeSelf) content.SetActive(true);
 
         // Only redraw when something on the tag changed (saves work every frame)
-        string state = $"{cat.TotalCare}|{cat.IsRare}|{cat.OnHold}|{cat.IsResident}|{cat.CatName}";
+        string state = $"{cat.TotalCare}|{cat.IsRare}|{cat.OnHold}|{cat.IsResident}|{cat.CatName}|{PlaytimeManager.IsEvening}";
         bool changed = newCat || state != lastState;
         if (changed)
         {
@@ -83,6 +83,7 @@ public class CatInfoTag : MonoBehaviour
     {
         title.text = TitleText(cat);
         priceText.text = $"{cat.CalculateFinalPrice()} GP";
+        priceText.gameObject.SetActive(!PlaytimeManager.IsEvening);   // in the evening she is a cat, not a price
         DrawDots(cat);
         DrawChips(cat);
     }

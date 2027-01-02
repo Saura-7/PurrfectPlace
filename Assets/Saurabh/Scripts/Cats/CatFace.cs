@@ -44,6 +44,9 @@ public class CatFace : MonoBehaviour
     [Header("Eyes")]
     [SerializeField] private float blinkTime = 0.12f;     // seconds for one close-and-open
 
+    /// <summary>During a minigame she looks straight at you, whatever her personality and however far away.</summary>
+    public bool StareAtPlayer { get; set; }
+
     private BaseCat cat;
     private CatNap nap;
 
@@ -172,7 +175,7 @@ public class CatFace : MonoBehaviour
         if (cam == null) return;
 
         Vector3 toPlayer = cam.transform.position - headPivot.position;
-        if (toPlayer.magnitude > noticeDistance) return;
+        if (!StareAtPlayer && toPlayer.magnitude > noticeDistance) return;
 
         // The player's direction in the CAT's own space (InverseTransformDirection ignores the cat's scale).
         // Atan2(x, z) = degrees to the side (0 = straight ahead). Atan2(y, flat) = degrees up.
@@ -180,7 +183,8 @@ public class CatFace : MonoBehaviour
         float sideAngle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
         float upAngle = Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
 
-        switch (cat.Behavior)
+        // Staring uses the same look as a playful cat: right into your eyes
+        switch (StareAtPlayer ? CatBehavior.Playful : cat.Behavior)
         {
             case CatBehavior.Playful:   // looks right at you
                 yaw = sideAngle; pitch = -upAngle;   // minus: in Unity a positive X turn tips the head DOWN

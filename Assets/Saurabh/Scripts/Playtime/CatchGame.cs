@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +7,7 @@ using UnityEngine.InputSystem;
 ///
 ///   3 catches = she trusts you a little.      3 misses = she turns her back on you.
 ///
-/// First test version: press T to start, and T again to stop.
+/// PlaytimeManager starts it: it brings the cat here, and takes her back to her cage afterwards.
 ///
 /// How one round goes:
 ///   1. The toy appears beside her left or right paw (random)
@@ -24,14 +22,11 @@ using UnityEngine.InputSystem;
 /// Nothing here uses physics. We move the toy ourselves, so it always falls at the speed
 /// we want and never gets stuck or bounces somewhere strange.
 /// </summary>
-public class CatchGame : MonoBehaviour
+public class CatchGame : MiniGame   // "MiniGame" = it has everything MiniGame has, plus its own rules
 {
     [Header("Drag these in from the scene")]
-    [SerializeField] private PawSwipe cat;                 // Cat_Playtime
     [SerializeField] private Transform toy;                // Playtime_ToyMouse
     [SerializeField] private Transform cushion;            // Playtime_Cushion
-    [SerializeField] private CinemachineCamera gameCamera; // the camera in front of the shelf
-    [SerializeField] private GameObject[] hideWhilePlaying; // HUD parts that only distract here (crosshair, arrow, panels)
 
     [Header("Winning and losing")]
     [SerializeField] private int catchesToWin = 3;
@@ -39,6 +34,7 @@ public class CatchGame : MonoBehaviour
 
     [Header("The cushion")]
     [SerializeField] private float mouseSpeed = 0.003f;    // metres the cushion moves per pixel of mouse movement
+    [SerializeField] private float stickSpeed = 2.2f;      // metres per second with a controller stick (or A and D)
     [SerializeField] private float cushionRange = 1.1f;    // how far it can go left and right (metres)
     [SerializeField] private float catchDistance = 0.32f;  // how close counts as a catch (half the cushion is 0.26)
     [SerializeField] private float cushionHeight = 0.12f;  // where the toy rests on top of it
@@ -53,10 +49,13 @@ public class CatchGame : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float bluffChance = 0.35f;  // 0 = never, 1 = every time she can
     [SerializeField] private int maxBluffs = 2;                         // more than this stops being funny
 
+    private InputSystem_Actions inputActions;
+    private InputAction mouseAction;  // PlaytimeMove: how far the mouse moved this frame
+    private InputAction stickAction;  // Move: the same left stick and WASD you walk with
+
+    private PawSwipe cat;             // the paws of the cat who is playing tonight
     private CatBrows brows;           // her eyebrows. Empty = the game still works, she just has no expressions
     private int bluffs;               // how many times she has bluffed this game
-
-    private bool playing;
     private int catches, misses;
     private bool pushed;              // becomes true at the moment the paw hits the toy
     private float cushionX;           // where the cushion is: 0 = under the cat, minus = left, plus = right
@@ -64,10 +63,6 @@ public class CatchGame : MonoBehaviour
     // Where everything stood before the game, so we can put it all back
     private Vector3 toyHome, cushionHome;
     private Quaternion toyHomeRotation, catHomeRotation;
-
-    private Coroutine game;
-    private readonly List<Behaviour> blocked = new List<Behaviour>();   // the scripts we switched off
-    private readonly List<GameObject> hidden = new List<GameObject>();  // the HUD parts we hid
 
     private bool riding;              // true while the toy lies on the cushion
     private float ridingOffset;       // where on the cushion it landed, measured from the middle
@@ -77,95 +72,78 @@ public class CatchGame : MonoBehaviour
     private Vector3 centre, right;
 
     // ==========================================
-    // START AND STOP
+    // START AND STOP (called by PlaytimeManager)
     // ==========================================
 
-    private void Awake()
+    // The screen is covered and the cat is already on the shelf
+    public override void SetUp(BaseCat player)
     {
-        if (gameCamera != null) gameCamera.gameObject.SetActive(false);   // only on while playing
-    }
+        base.SetUp(player);   // "base" = also do what MiniGame does: switch the camera on
 
-    private void Update()
-    {
-        if (Time.timeScale == 0f || DevConsole.IsOpen || RareCatPanel.IsOpen) return;   // paused, or typing
-
-        if (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame)
-        {
-            if (playing) StopGame();
-            else StartGame();
-        }
-
-        if (!playing) return;
-        KeepPlayerBlocked();
-        MoveCushion();
-    }
-
-    private void StartGame()
-    {
-        if (cat == null || toy == null || cushion == null || gameCamera == null)
-        {
-            Debug.LogWarning("CatchGame: a slot in the Inspector is still empty.", this);
-            return;
-        }
-
-        playing = true;
+        cat = player.GetComponent<PawSwipe>();
+        brows = player.GetComponent<CatBrows>();
         catches = 0;
         misses = 0;
-        riding = false;
-
         bluffs = 0;
-        brows = cat.GetComponent<CatBrows>();
+        riding = false;
         ShowTrust();   // she always starts out grumpy
 
         toyHome = toy.position;
         toyHomeRotation = toy.rotation;
         cushionHome = cushion.position;
-        catHomeRotation = cat.transform.rotation;
-        centre = cat.transform.position;
-        right = cat.transform.right;
+        catHomeRotation = player.transform.rotation;
+        centre = player.transform.position;
+        right = player.transform.right;
         cushionX = SideOf(cushionHome);
-
-        cat.OnPush += HandlePush;   // start listening for the moment the paw hits
-        gameCamera.gameObject.SetActive(true);
-        BlockPlayer();
-        HideHud();
-
-        MessageUI.Notify("Move the mouse. Catch what she drops!");
-        game = StartCoroutine(GameRoutine());
     }
 
-    private void StopGame()
+    protected override void OnBegin()
     {
-        if (!playing) return;
-        playing = false;
+        if (cat == null)
+        {
+            Debug.LogWarning("CatchGame: this cat has no PawSwipe. Does CatFactory use Cat_Playtime?", this);
+            Finish(false);
+            return;
+        }
 
-        if (game != null) StopCoroutine(game);
-        game = null;
+        cat.OnPush += HandlePush;   // start listening for the moment the paw hits
+        MessageUI.Notify($"Catch what she drops!   [Hold {InputPrompts.Get(PromptAction.Play)}] Stop");
+        StartCoroutine(GameRoutine());
+    }
 
-        // When you quit Play mode, Unity may have removed these already. Then there is nothing to put back.
-        if (cat == null || toy == null || cushion == null || gameCamera == null) return;
-
+    // The screen is covered again: put everything back where it was
+    public override void CleanUp()
+    {
+        base.CleanUp();
+        if (cat != null) cat.OnPush -= HandlePush;   // stop listening, or the next game would hear every push twice
         riding = false;
-        cat.OnPush -= HandlePush;   // stop listening, or the next game would hear every push twice
-        gameCamera.gameObject.SetActive(false);
-
-        // Put everything back where it was
         toy.SetPositionAndRotation(toyHome, toyHomeRotation);
         cushion.position = cushionHome;
-        cat.transform.rotation = catHomeRotation;
 
-        foreach (Behaviour b in blocked)
-            if (b != null) b.enabled = true;
-        blocked.Clear();
+        // You won: she keeps her happy face, even in her cage. Otherwise she goes back to how she was.
+        if (brows != null && catches < catchesToWin) brows.Rest();
+    }
 
-        foreach (GameObject g in hidden)
-            if (g != null) g.SetActive(true);
-        hidden.Clear();
+    private void OnEnable()
+    {
+        inputActions = new InputSystem_Actions();
+        mouseAction = inputActions.Player.PlaytimeMove;
+        stickAction = inputActions.Player.Move;
+        mouseAction.Enable();
+        stickAction.Enable();
     }
 
     private void OnDisable()
     {
-        StopGame();   // never leave the player stuck if this object is switched off
+        if (inputActions == null) return;
+        inputActions.Disable();
+        inputActions.Dispose();
+        inputActions = null;
+    }
+
+    private void Update()
+    {
+        if (IsRunning && Time.timeScale > 0f) MoveCushion();
     }
 
     private void HandlePush() => pushed = true;
@@ -203,8 +181,9 @@ public class CatchGame : MonoBehaviour
             yield return Fall(landX);
         }
 
-        yield return Ending(catches >= catchesToWin);
-        StopGame();
+        bool won = catches >= catchesToWin;
+        yield return Ending(won);
+        Finish(won);   // tells PlaytimeManager that we're done
     }
 
     private bool ShouldBluff()
@@ -333,13 +312,17 @@ public class CatchGame : MonoBehaviour
 
     private void MoveCushion()
     {
-        if (Mouse.current == null) return;
+        // Both actions give us a Vector2: x = left/right, y = up/down. The cushion only needs x.
 
-        // delta = how many pixels the mouse moved since the last frame
-        float mouse = Mouse.current.delta.ReadValue().x;
+        // MOUSE: pixels moved since the last frame. Already "per frame", so no Time.deltaTime.
+        float move = mouseAction.ReadValue<Vector2>().x * mouseSpeed;
+
+        // STICK: how far it is pushed (-1 to 1), for as long as you hold it. That is a speed, so we
+        // multiply by Time.deltaTime. Otherwise a faster computer would move the cushion faster.
+        move += stickAction.ReadValue<Vector2>().x * stickSpeed * Time.deltaTime;
 
         // The camera faces the cat, so the player's right is the CAT's left. That's why this is minus.
-        cushionX = Mathf.Clamp(cushionX - mouse * mouseSpeed, -cushionRange, cushionRange);
+        cushionX = Mathf.Clamp(cushionX - move, -cushionRange, cushionRange);
         cushion.position = CushionLine(cushionX);
 
         // A caught toy lies on the cushion, so it goes wherever the cushion goes
@@ -352,46 +335,4 @@ public class CatchGame : MonoBehaviour
 
     // The point on the cushion's line that is "x" metres to the side of the cat
     private Vector3 CushionLine(float x) => cushionHome + right * (x - SideOf(cushionHome));
-
-    // ==========================================
-    // HOLDING THE PLAYER STILL (the same idea as DealMode)
-    // ==========================================
-
-    private void BlockPlayer()
-    {
-        blocked.Clear();
-        Block(FindFirstObjectByType<PlayerMovement>());
-        Block(FindFirstObjectByType<CareSubsystem>());
-        Block(FindFirstObjectByType<PlayerCarry>());
-        Block(FindFirstObjectByType<InteractionPromptUI>());   // no "Feed" prompt while playing
-        foreach (CinemachineInputAxisController look in FindObjectsByType<CinemachineInputAxisController>(FindObjectsSortMode.None))
-            Block(look);                                       // the mouse moves the cushion, not your head
-    }
-
-    private void HideHud()
-    {
-        hidden.Clear();
-        foreach (GameObject g in hideWhilePlaying)
-        {
-            if (g == null || !g.activeSelf) continue;   // already hidden: not ours to bring back
-            g.SetActive(false);
-            hidden.Add(g);
-        }
-    }
-
-    private void Block(Behaviour b)
-    {
-        if (b == null || !b.enabled) return;
-        b.enabled = false;
-        blocked.Add(b);   // remember it, so StopGame only switches on what we switched off
-    }
-
-    // Closing the pause menu switches the player's scripts back on, so we switch them off again
-    private void KeepPlayerBlocked()
-    {
-        foreach (Behaviour b in blocked)
-            if (b != null && b.enabled) b.enabled = false;
-        foreach (GameObject g in hidden)
-            if (g != null && g.activeSelf) g.SetActive(false);   // the pause menu also brings back the crosshair
-    }
 }
