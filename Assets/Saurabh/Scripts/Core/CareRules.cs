@@ -18,6 +18,8 @@ public class CareRules : MonoBehaviour
     [SerializeField] private int valuePerPoint = 15;    // worth added by each care point
     [Tooltip("Rare cats are worth this many times a normal cat")]
     [SerializeField] private int rareValueMultiplier = 2;
+    [Tooltip("Extra GP at the desk when a star cat is adopted. Keep it well below the rent (45), or stars pay the rent for you")]
+    [SerializeField] private int starBonus = 25;
 
     [Header("Care cost (rises with each level)")]
     [SerializeField] private int firstLevelCost = 5;    // cost of level 1
@@ -85,6 +87,10 @@ public class CareRules : MonoBehaviour
         int value = I.baseValue + cat.TotalCare * I.valuePerPoint;
         return cat.IsRare ? value * I.rareValueMultiplier : value;   // rare cats are worth more
     }
+
+    // The extra GP for a star (0 for every other cat). It is separate from Value on purpose:
+    // the thank-you gift is a part of the value, and the star bonus must not make the gift bigger too.
+    public static int StarBonus(BaseCat cat) => cat.IsStar ? I.starBonus : 0;
 
     // How much one care point adds to THIS cat's worth (rare cats: double)
     public static int ValuePerPointFor(BaseCat cat) => cat.IsRare ? I.valuePerPoint * I.rareValueMultiplier : I.valuePerPoint;

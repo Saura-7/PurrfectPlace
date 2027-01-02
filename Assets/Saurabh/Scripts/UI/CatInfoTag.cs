@@ -60,7 +60,7 @@ public class CatInfoTag : MonoBehaviour
         if (content != null && !content.activeSelf) content.SetActive(true);
 
         // Only redraw when something on the tag changed (saves work every frame)
-        string state = $"{cat.TotalCare}|{cat.IsRare}|{cat.OnHold}|{cat.IsResident}|{cat.CatName}|{PlaytimeManager.IsEvening}";
+        string state = $"{cat.TotalCare}|{cat.IsRare}|{cat.OnHold}|{cat.IsResident}|{cat.CatName}|{cat.KnownTraits}|{cat.IsStar}|{PlaytimeManager.IsEvening}";
         bool changed = newCat || state != lastState;
         if (changed)
         {
@@ -82,7 +82,9 @@ public class CatInfoTag : MonoBehaviour
     private void Redraw(BaseCat cat)
     {
         title.text = TitleText(cat);
-        priceText.text = $"{cat.CalculateFinalPrice()} GP";
+        int bonus = CareRules.StarBonus(cat);
+        string extra = bonus > 0 ? $"  <color=#E9A23B>+{bonus}</color>" : "";   // what a star adds at the desk
+        priceText.text = $"{cat.CalculateFinalPrice()} GP{extra}";
         priceText.gameObject.SetActive(!PlaytimeManager.IsEvening);   // in the evening she is a cat, not a price
         DrawDots(cat);
         DrawChips(cat);
@@ -98,6 +100,9 @@ public class CatInfoTag : MonoBehaviour
         string badge = "";
         if (cat.IsResident) badge = "RARE · Resident";
         else if (cat.IsRare) badge = cat.OnHold ? "RARE · On hold" : "RARE";
+
+        // A star can also be rare: then she wears both
+        if (cat.IsStar) badge = badge == "" ? "STAR" : "STAR · " + badge;
 
         if (badge == "") return name;
         return $"<size=65%><color=#E9A23B>{badge}</color></size>\n{name}";

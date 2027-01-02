@@ -104,14 +104,14 @@ public class DealScreen : MonoBehaviour
     // ==========================================
 
     /// <summary>A Taker wants to adopt one of your cats.</summary>
-    public void ShowAdoption(BaseCat cat, int fee, AdopterData card)
+    public void ShowAdoption(BaseCat cat, int fee, AdopterData card, int starBonus)
     {
         SetHeader("ADOPTION", "Customer wants this cat", adoptionColor);
         SetCustomer(card);
         SetCat(cat);
 
         SetAmount("YOU GET", $"+{fee} GP", gainColor);
-        SetDetails("");
+        SetDetails(starBonus > 0 ? $"Includes <b>+{starBonus} GP</b> because she is a star" : "");
 
         SetButtons("APPROVE");
     }
@@ -183,6 +183,7 @@ public class DealScreen : MonoBehaviour
     private void SetCat(BaseCat cat)
     {
         string rare = cat.IsRare ? "<color=#E9A23B><b>RARE</b></color> · " : "";
+        if (cat.IsStar) rare = "<color=#E9A23B><b>STAR</b></color> · " + rare;
         if (!string.IsNullOrEmpty(cat.CatName)) rare = $"<b>{cat.CatName}</b> · " + rare;   // a former resident keeps its name
         traitsText.text = $"{rare}{cat.Behavior} · {CareRules.ColoredName(CareRules.TierOf(cat.TotalCare))}";
         careText.gameObject.SetActive(false);

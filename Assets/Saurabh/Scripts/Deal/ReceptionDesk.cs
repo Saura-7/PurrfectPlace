@@ -188,14 +188,16 @@ public class ReceptionDesk : MonoBehaviour
 
             if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Taker)
             {
-                currentDealPrice = cat.CalculateFinalPrice();   // paid in full at the desk
+                int catPrice = cat.CalculateFinalPrice();
+                int starBonus = CareRules.StarBonus(cat);       // 0 if she isn't a star
+                currentDealPrice = catPrice + starBonus;        // paid in full at the desk
                 AdopterData card = currentInteractingCustomer.Card;
 
                 // The gift is extra money, and a secret until the morning news. A red flag never sends one.
                 bool givesGift = card != null && card.kind != AdopterKind.RedFlag;
-                currentGift = givesGift ? Mathf.RoundToInt(currentDealPrice * giftBonus) : 0;
+                currentGift = givesGift ? Mathf.RoundToInt(catPrice * giftBonus) : 0;   // from her own price, without the star bonus
 
-                dealScreen.ShowAdoption(cat, currentDealPrice, card);
+                dealScreen.ShowAdoption(cat, currentDealPrice, card, starBonus);
             }
             else if (currentInteractingCustomer.myType == CustomerAI.CustomerType.Giver)
             {
@@ -373,6 +375,7 @@ public class ReceptionDesk : MonoBehaviour
             int care = adoptedCat != null ? adoptedCat.feedingLevel + adoptedCat.cleanlinessLevel : 0;
             CatBehavior personality = adoptedCat != null ? adoptedCat.Behavior : CatBehavior.Playful;
             string who = adoptedCat != null ? adoptedCat.DisplayName : "The cat";   // a former resident uses its name
+            if (adoptedCat != null && adoptedCat.IsStar) CoreEconomySystem.Tally("Star bonuses (GP)", CareRules.StarBonus(adoptedCat));
             AdoptionLedger.Record(adoptedCat, currentInteractingCustomer.Card, currentGift, DayManager.Instance != null ? DayManager.Instance.Day : 99);   // for tomorrow's news
 
             // Mood reward. TryGetComponent is false if this customer has no patience script.

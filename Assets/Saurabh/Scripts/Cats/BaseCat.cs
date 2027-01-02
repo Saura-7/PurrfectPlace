@@ -67,16 +67,46 @@ public class BaseCat : MonoBehaviour
 
     public void SetTraits(TraitData[] traits) => Traits = traits;
 
-    // How many the player has discovered: Average care shows 1, Well-cared or better shows 2.
-    // Care never goes down, so a trait that has appeared never hides again.
+    // How many the player has discovered. There are two ways, and they add up:
+    //   care: Average shows 1, Well-cared or better shows 2
+    //   play: every minigame you win shows 1 more
+    // Neither ever goes down, so a trait that has appeared never hides again.
     public int KnownTraits
     {
         get
         {
             CareTier tier = CareRules.TierOf(TotalCare);
-            int known = tier >= CareTier.WellCared ? 2 : tier >= CareTier.Average ? 1 : 0;
-            return Mathf.Min(known, Traits.Length);   // never more than the cat actually has
+            int fromCare = tier >= CareTier.WellCared ? 2 : tier >= CareTier.Average ? 1 : 0;
+            return Mathf.Min(fromCare + traitsFromPlay, Traits.Length);   // never more than the cat actually has
         }
+    }
+
+    // ==========================================
+    // PLAYTIME (see PlaytimeManager)
+    // ==========================================
+
+    private int traitsFromPlay;   // how many traits she told you by playing
+
+    // A star: you know both her traits AND you played with her after that. It can't be bought.
+    public bool IsStar { get; private set; }
+
+    // True once you have won a minigame with her. Trust never drops.
+    public bool TrustsYou => traitsFromPlay > 0 || IsStar;
+
+    /// <summary>
+    /// You won a minigame with this cat. She tells you a trait she was still hiding, and we return it.
+    /// If there was nothing left to tell, she becomes a star, and we return null ("nothing").
+    /// </summary>
+    public TraitData LearnFromPlay()
+    {
+        if (KnownTraits >= Traits.Length)
+        {
+            IsStar = true;
+            return null;
+        }
+
+        traitsFromPlay++;
+        return Traits[KnownTraits - 1];   // lists count from 0, so the 1st trait is number 0
     }
 
     // RARE CATS (see CatFactory.MakeRare)
@@ -266,6 +296,8 @@ public class BaseCat : MonoBehaviour
         isAvailable = true;
         feedingLevel = 0;
         cleanlinessLevel = 0;
+        traitsFromPlay = 0;
+        IsStar = false;
 
         // 2. Apply Visuals & Audio
         if (material != null) ApplyCoat(material);

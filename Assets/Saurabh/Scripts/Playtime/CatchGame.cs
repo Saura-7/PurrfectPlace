@@ -53,6 +53,7 @@ public class CatchGame : MiniGame   // "MiniGame" = it has everything MiniGame h
     private InputAction mouseAction;  // PlaytimeMove: how far the mouse moved this frame
     private InputAction stickAction;  // Move: the same left stick and WASD you walk with
 
+    private BaseCat who;              // the cat herself
     private PawSwipe cat;             // the paws of the cat who is playing tonight
     private CatBrows brows;           // her eyebrows. Empty = the game still works, she just has no expressions
     private int bluffs;               // how many times she has bluffed this game
@@ -80,6 +81,7 @@ public class CatchGame : MiniGame   // "MiniGame" = it has everything MiniGame h
     {
         base.SetUp(player);   // "base" = also do what MiniGame does: switch the camera on
 
+        who = player;
         cat = player.GetComponent<PawSwipe>();
         brows = player.GetComponent<CatBrows>();
         catches = 0;
@@ -120,8 +122,12 @@ public class CatchGame : MiniGame   // "MiniGame" = it has everything MiniGame h
         toy.SetPositionAndRotation(toyHome, toyHomeRotation);
         cushion.position = cushionHome;
 
-        // You won: she keeps her happy face, even in her cage. Otherwise she goes back to how she was.
-        if (brows != null && catches < catchesToWin) brows.Rest();
+        // Once she trusts you, she keeps her happy face in her cage, even if you lose a later game
+        if (brows != null)
+        {
+            if (who.TrustsYou) brows.Show(BrowMood.Happy);
+            else brows.Rest();
+        }
     }
 
     private void OnEnable()

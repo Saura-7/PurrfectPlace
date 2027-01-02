@@ -154,11 +154,15 @@ public class PlaytimeManager : MonoBehaviour
 
         // --- Play, and wait until the game says it's over ---
         bool over = false;
-        void WhenFinished(bool won) => over = true;   // a small function inside a function: only used here
+        bool won = false;
+        void WhenFinished(bool result) { won = result; over = true; }   // a small function inside a function: only used here
         game.Finished += WhenFinished;
         game.Begin();
         while (!over) yield return null;
         game.Finished -= WhenFinished;
+
+        // --- You won: she tells you something, while she is still standing in front of you ---
+        if (won) yield return ShowReward(cat);
 
         // --- Back to her cage ---
         yield return CoverScreen();
@@ -172,6 +176,26 @@ public class PlaytimeManager : MonoBehaviour
         yield return ShowScreen();
         UnblockPlayer();
         busy = false;
+    }
+
+    private IEnumerator ShowReward(BaseCat cat)
+    {
+        if (cat.IsStar) yield break;   // already a star: this evening was just for fun
+
+        TraitData trait = cat.LearnFromPlay();   // a trait, or null when she became a star
+
+        PlaytimeCard card = PlaytimeCard.Instance;
+        if (card == null) yield break;           // no card in the scene: she still learned it, and the tag will show it
+
+        if (trait != null) card.ShowTrait(cat, trait);
+        else card.ShowStar(cat);
+        AudioManager.Play(trait != null ? Sfx.PurrClean : Sfx.RareCat, cat.VoicePitch, 1f);
+
+        // No timer: everybody reads at their own speed.
+        // We skip one frame first, so a key press from the game can't close the card straight away.
+        yield return null;
+        while (Time.timeScale == 0f || !playAction.WasPressedThisFrame()) yield return null;
+        card.Hide();
     }
 
     private IEnumerator CoverScreen()
