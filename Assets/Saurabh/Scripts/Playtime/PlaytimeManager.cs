@@ -182,7 +182,15 @@ public class PlaytimeManager : MonoBehaviour
     {
         if (cat.IsStar) yield break;   // already a star: this evening was just for fun
 
+        bool firstTrust = !cat.TrustsYou;        // ask this BEFORE LearnFromPlay, because that line changes the answer
         TraitData trait = cat.LearnFromPlay();   // a trait, or null when she became a star
+
+        // The first time she trusts you, she should have a name
+        if (firstTrust && cat.NeedsName)
+        {
+            RareCatPanel.AskName(cat);
+            while (RareCatPanel.IsOpen) yield return null;   // wait here until you saved a name or chose "Name later"
+        }
 
         PlaytimeCard card = PlaytimeCard.Instance;
         if (card == null) yield break;           // no card in the scene: she still learned it, and the tag will show it

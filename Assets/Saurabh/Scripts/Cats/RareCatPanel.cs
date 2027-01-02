@@ -47,6 +47,7 @@ public class RareCatPanel : MonoBehaviour
     public static bool BlocksPause => IsOpen || Time.frameCount <= closedOnFrame + 1;
 
     private BaseCat cat;
+    private bool onlyNaming;   // true when we only ask for a name, even for a rare cat (see AskName)
     private readonly List<Behaviour> blocked = new List<Behaviour>();
 
     private void Awake()
@@ -78,15 +79,28 @@ public class RareCatPanel : MonoBehaviour
     public static void Open(BaseCat cat)
     {
         if (instance == null || cat == null || IsOpen || DevConsole.IsOpen || PauseMenu.IsPaused) return;
-        instance.Show(cat);
+        instance.Show(cat, false);
     }
 
-    private void Show(BaseCat target)
+    /// <summary>
+    /// You just won her trust, and she has no name yet: ask for one.
+    /// It only shows the name box. A rare cat can't be kept or put up for adoption from here,
+    /// because she is standing in the play corner and not in her cage.
+    /// </summary>
+    public static void AskName(BaseCat cat)
+    {
+        if (instance == null || cat == null || IsOpen || DevConsole.IsOpen || PauseMenu.IsPaused) return;
+        instance.Show(cat, true);
+    }
+
+    private void Show(BaseCat target, bool nameOnly)
     {
         cat = target;
+        onlyNaming = nameOnly;
         string traits = $"{cat.Pattern} · {cat.Body} · {cat.Behavior}";
 
-        if (cat.IsResident) ShowResident(traits);
+        if (onlyNaming) ShowTrustNaming();
+        else if (cat.IsResident) ShowResident(traits);
         else if (cat.IsRare && cat.OnHold) ShowRareChoice(traits);
         else ShowNaming(traits);
 
@@ -136,6 +150,17 @@ public class RareCatPanel : MonoBehaviour
         closeLabel.text = unnamed ? "Name later" : "Cancel";
     }
 
+    // The first time she trusts you
+    private void ShowTrustNaming()
+    {
+        titleText.text = "She trusts you!";
+        infoText.text = "What will you call her?\nType a name, or roll the dice.";
+        SetUpNameRow(NameList.Pick());
+        SetKeepButton(true, "Save name", true);
+        SetAdoptButton(false, "", false);
+        closeLabel.text = "Name later";
+    }
+
     private void SetUpNameRow(string startingName)
     {
         nameRow.SetActive(true);
@@ -171,14 +196,15 @@ public class RareCatPanel : MonoBehaviour
     {
         if (cat == null) return;
 
-        if (cat.IsRare && cat.OnHold)
+        if (cat.IsRare && cat.OnHold && !onlyNaming)
         {
             if (ResidentCats.Instance != null && ResidentCats.Instance.MakeResident(cat, TypedName())) Close();
             return;
         }
 
         cat.CatName = TypedName();
-        MessageUI.Notify($"Say hello to {cat.CatName}!", ToastKind.Heart);
+        if (!onlyNaming)   // after playtime, the card says her name instead
+            MessageUI.Notify($"Say hello to {cat.CatName}!", ToastKind.Heart);
         Close();
     }
 
